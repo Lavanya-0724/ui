@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <title>Customer Registration — EMS</title>
+    <link rel="stylesheet" href="../css/style.css" />
+</head>
+
+<body>
+    <div class="page-wrapper">
+        <div class="auth-page">
+            <div class="auth-card auth-wide animate-in">
+
+                <!-- Logo -->
+                <div class="auth-logo">
+                    <div class="auth-logo-icon">⚡</div>
+                    <div>
+                        <div class="auth-logo-title">Create Account</div>
+                        <div class="auth-logo-sub">Electricity Management System</div>
+                    </div>
+                </div>
+
+                <!-- SUCCESS screen (hidden initially) -->
+                <div id="success-screen" class="hidden animate-fade">
+                    <div class="card" style="text-align:center; border-color:rgba(0,229,160,0.35);">
+                        <div style="font-size:3rem; margin-bottom:12px;">✅</div>
+                        <div class="card-title text-success" style="font-size:1.5rem;">Consumer Registration Successful!
+                        </div>
+                        <div class="card-subtitle">Your account has been created. Please save your Consumer ID.</div>
+
+                        <div class="receipt-box mt-24" style="text-align:left;">
+                            <div class="receipt-row">
+                                <span class="text-muted">Consumer ID</span>
+                                <span id="ack-consumer-id" class="fw-700 text-accent"></span>
+                            </div>
+                            <div class="receipt-row">
+                                <span class="text-muted">Customer Name</span>
+                                <span id="ack-name" class="fw-600"></span>
+                            </div>
+                            <div class="receipt-row">
+                                <span class="text-muted">Email</span>
+                                <span id="ack-email"></span>
+                            </div>
+                        </div>
+
+                        <a href="../index.html" class="btn btn-primary btn-lg mt-24">⚡ Go to Login</a>
+                    </div>
+                </div>
+
+                <!-- REGISTRATION FORM -->
+                <div id="register-section">
+                    <div id="reg-error" class="alert alert-danger alert-hidden"></div>
+
+                    <div class="card animate-in delay-1">
+                        <div class="card-title">Customer Registration</div>
+                        <div class="card-subtitle">Fill in your details to create an account — US0010</div>
+
+                        <form id="reg-form" onsubmit="handleRegister(event)" novalidate>
+
+                            <!-- Title + Name -->
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label class="form-label" for="r-title">Title</label>
+                                    <select id="r-title" class="form-control" required>
+                                        <option value="">Select Title</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="r-name">Customer Name <span
+                                            style="color:var(--danger)">*</span></label>
+                                    <input id="r-name" class="form-control" type="text" placeholder="Full name"
+                                        maxlength="50" required />
+                                    <div class="form-hint">Max 50 characters</div>
+                                    <div class="form-error-msg">Name is required (max 50 characters).</div>
+                                </div>
+                            </div>
+
+                            <!-- Bill number + Email -->
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label class="form-label" for="r-billno">Bill Number <span
+                                            style="color:var(--danger)">*</span></label>
+                                    <input id="r-billno" class="form-control" type="number"
+                                        placeholder="Last 5 digits of bill" maxlength="5" required />
+                                    <div class="form-hint">5-digit integer from your bill</div>
+                                    <div class="form-error-msg">Enter a valid 5-digit bill number.</div>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="r-email">Email <span
+                                            style="color:var(--danger)">*</span></label>
+                                    <input id="r-email" class="form-control" type="email" placeholder="you@example.com"
+                                        required />
+                                    <div class="form-error-msg">Enter a valid email address.</div>
+                                </div>
+                            </div>
+
+                            <!-- Mobile -->
+                            <div class="form-group">
+                                <label class="form-label">Mobile Number <span
+                                        style="color:var(--danger)">*</span></label>
+                                <div class="phone-group">
+                                    <select id="r-country-code" class="form-control"></select>
+                                    <input id="r-mobile" class="form-control" type="tel"
+                                        placeholder="10-digit mobile number" maxlength="10" required />
+                                </div>
+                                <div class="form-error-msg" id="mobile-error">Enter a valid 10-digit mobile number.
+                                </div>
+                            </div>
+
+                            <!-- User ID + Password -->
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label class="form-label" for="r-userid">User ID <span
+                                            style="color:var(--danger)">*</span></label>
+                                    <input id="r-userid" class="form-control" type="text"
+                                        placeholder="Min 5, max 20 chars" minlength="5" maxlength="20" required />
+                                    <div class="form-hint">5–20 characters, no spaces</div>
+                                    <div class="form-error-msg">User ID must be 5–20 characters with no spaces.</div>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="r-password">Password <span
+                                            style="color:var(--danger)">*</span></label>
+                                    <input id="r-password" class="form-control" type="password"
+                                        placeholder="Max 30 characters" maxlength="30" required />
+                                    <div class="form-error-msg">Password is required (max 30 chars).</div>
+                                </div>
+                            </div>
+
+                            <!-- Confirm Password -->
+                            <div class="form-group">
+                                <label class="form-label" for="r-confirm-password">Confirm Password <span
+                                        style="color:var(--danger)">*</span></label>
+                                <input id="r-confirm-password" class="form-control" type="password"
+                                    placeholder="Re-enter password" maxlength="30" required />
+                                <div class="form-error-msg" id="pass-match-error">Passwords do not match.</div>
+                            </div>
+
+                            <div class="flex gap-12 mt-16">
+                                <button type="submit" class="btn btn-primary btn-lg" style="flex:1;">✅ Register</button>
+                                <button type="reset" class="btn btn-secondary btn-lg" onclick="resetForm()">↺
+                                    Reset</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="text-center mt-16">
+                        <span class="text-muted text-sm">Already have an account? </span>
+                        <a href="../index.html" class="text-sm fw-600">Login</a>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/data.js"></script>
+    <script src="../js/auth.js"></script>
+    <script>
+        initStorage();
+
+        /* -- Populate dropdowns -- */
+        const titleSel = document.getElementById('r-title');
+        TITLES.forEach(t => { const o = document.createElement('option'); o.value = t; o.textContent = t; titleSel.appendChild(o); });
+
+        const ccSel = document.getElementById('r-country-code');
+        COUNTRY_CODES.forEach(c => { const o = document.createElement('option'); o.value = c.code; o.textContent = c.label; if (c.code === '+91') o.selected = true; ccSel.appendChild(o); });
+
+        /* -- Helpers -- */
+        function setError(inputId, show) {
+            const el = document.getElementById(inputId);
+            const err = el ? el.nextElementSibling : null;
+            if (!el) return;
+            if (show) { el.classList.add('input-error'); if (err) err.style.display = 'block'; }
+            else { el.classList.remove('input-error'); if (err) err.style.display = 'none'; }
+        }
+
+        function resetForm() {
+            document.getElementById('reg-form').reset();
+            document.querySelectorAll('.input-error').forEach(e => e.classList.remove('input-error'));
+            document.querySelectorAll('.form-error-msg').forEach(e => e.style.display = 'none');
+            document.getElementById('reg-error').classList.add('alert-hidden');
+        }
+
+        /* -- Submit -- */
+        function handleRegister(e) {
+            e.preventDefault();
+            let valid = true;
+
+            const name = document.getElementById('r-name').value.trim();
+            const bill = document.getElementById('r-billno').value.trim();
+            const email = document.getElementById('r-email').value.trim();
+            const mobile = document.getElementById('r-mobile').value.trim();
+            const userId = document.getElementById('r-userid').value.trim();
+            const pass = document.getElementById('r-password').value;
+            const confirm = document.getElementById('r-confirm-password').value;
+            const title = document.getElementById('r-title').value;
+            const cc = document.getElementById('r-country-code').value;
+
+            // Validate name
+            if (!name || name.length > 50) { setError('r-name', true); valid = false; } else setError('r-name', false);
+            // Validate bill number
+            if (!bill || !/^\d{5}$/.test(bill)) { setError('r-billno', true); valid = false; } else setError('r-billno', false);
+            // Validate email
+            if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setError('r-email', true); valid = false; } else setError('r-email', false);
+            // Validate mobile
+            if (!mobile || !/^\d{10}$/.test(mobile)) {
+                document.getElementById('r-mobile').classList.add('input-error');
+                document.getElementById('mobile-error').style.display = 'block';
+                valid = false;
+            } else {
+                document.getElementById('r-mobile').classList.remove('input-error');
+                document.getElementById('mobile-error').style.display = 'none';
+            }
+            // Validate userId
+            if (!userId || userId.length < 5 || userId.length > 20 || /\s/.test(userId)) { setError('r-userid', true); valid = false; } else setError('r-userid', false);
+            // Validate password
+            if (!pass || pass.length > 30) { setError('r-password', true); valid = false; } else setError('r-password', false);
+            // Validate confirm pass
+            if (pass !== confirm) {
+                document.getElementById('r-confirm-password').classList.add('input-error');
+                document.getElementById('pass-match-error').style.display = 'block';
+                valid = false;
+            } else {
+                document.getElementById('r-confirm-password').classList.remove('input-error');
+                document.getElementById('pass-match-error').style.display = 'none';
+            }
+            // Check duplicate userId
+            if (valid && findCustomerByUserId(userId)) {
+                document.getElementById('reg-error').textContent = 'User ID already taken. Please choose another.';
+                document.getElementById('reg-error').classList.remove('alert-hidden');
+                return;
+            }
+
+            if (!valid) return;
+
+            const consumerId = generateConsumerId();
+            const customer = { consumerId, billNumber: bill, title, name, email, countryCode: cc, mobile, userId, password: pass };
+            addCustomer(customer);
+
+            // Show success
+            document.getElementById('ack-consumer-id').textContent = consumerId;
+            document.getElementById('ack-name').textContent = name;
+            document.getElementById('ack-email').textContent = email;
+            document.getElementById('register-section').classList.add('hidden');
+            document.getElementById('success-screen').classList.remove('hidden');
+        }
+    </script>
+</body>
+
+</html>

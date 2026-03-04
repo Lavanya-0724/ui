@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <title>Admin Dashboard — EMS</title>
+    <link rel="stylesheet" href="../css/style.css" />
+</head>
+
+<body>
+    <div class="page-wrapper">
+        <nav class="navbar">
+            <div class="nav-brand">
+                <div class="brand-icon" style="background:linear-gradient(135deg,#7c5cfc,#c471ed);">🔐</div> EMS Admin
+            </div>
+            <div class="nav-links">
+                <a href="admin-dashboard.html" class="active">Dashboard</a>
+                <a href="admin-complaints.html">Complaints</a>
+                <a href="admin-bills.html">Customer Bills</a>
+            </div>
+            <div class="nav-right">
+                <span class="nav-user">Logged in as <span style="color:#7c5cfc">Admin</span></span>
+                <button class="btn btn-secondary btn-sm" onclick="adminLogout()">Logout</button>
+            </div>
+        </nav>
+
+        <div class="dashboard-layout">
+            <aside class="sidebar">
+                <a class="sidebar-item active" href="admin-dashboard.html"><span class="icon">🏠</span> Dashboard</a>
+                <a class="sidebar-item" href="admin-complaints.html"><span class="icon">📋</span> View Complaints</a>
+                <a class="sidebar-item" href="admin-bills.html"><span class="icon">🧾</span> View Bills</a>
+                <div class="sidebar-divider"></div>
+                <a class="sidebar-item" href="#" onclick="adminLogout();return false;"
+                    style="color:var(--danger);"><span class="icon">🚪</span> Logout</a>
+            </aside>
+
+            <main class="main-content">
+                <div class="page-header animate-in">
+                    <div class="page-title">Admin Dashboard</div>
+                    <div class="page-desc">System overview at a glance</div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card animate-in delay-1">
+                        <div class="stat-icon stat-icon-blue">👥</div>
+                        <div>
+                            <div class="stat-value" id="s-customers">0</div>
+                            <div class="stat-label">Total Customers</div>
+                        </div>
+                    </div>
+                    <div class="stat-card animate-in delay-2">
+                        <div class="stat-icon stat-icon-purple">📋</div>
+                        <div>
+                            <div class="stat-value" id="s-complaints">0</div>
+                            <div class="stat-label">Total Complaints</div>
+                        </div>
+                    </div>
+                    <div class="stat-card animate-in delay-3">
+                        <div class="stat-icon stat-icon-red">🔴</div>
+                        <div>
+                            <div class="stat-value" id="s-open">0</div>
+                            <div class="stat-label">Open Complaints</div>
+                        </div>
+                    </div>
+                    <div class="stat-card animate-in delay-4">
+                        <div class="stat-icon stat-icon-green">💳</div>
+                        <div>
+                            <div class="stat-value" id="s-paid">0</div>
+                            <div class="stat-label">Bills Paid</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-24 animate-in delay-2">
+                    <div class="card-title mb-16">Quick Actions</div>
+                    <div class="flex gap-12" style="flex-wrap:wrap;">
+                        <a href="admin-complaints.html" class="btn btn-primary">📋 View All Complaints</a>
+                        <a href="admin-bills.html" class="btn btn-secondary">🧾 View Customer Bills</a>
+                    </div>
+                </div>
+
+                <div class="card animate-in delay-3">
+                    <div class="flex-between mb-16">
+                        <div class="card-title" style="margin:0;">Recent Complaints</div>
+                        <a href="admin-complaints.html" class="text-sm text-accent">View All →</a>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Consumer ID</th>
+                                    <th>Type</th>
+                                    <th>Date</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-recent-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+    <script src="../js/data.js"></script>
+    <script src="../js/auth.js"></script>
+    <script>
+        if (!requireRole('admin')) throw '';
+        initStorage();
+        const custs = getCustomers();
+        const comps = getComplaints();
+        const bills = getBills();
+        document.getElementById('s-customers').textContent = custs.length;
+        document.getElementById('s-complaints').textContent = comps.length;
+        document.getElementById('s-open').textContent = comps.filter(c => c.status === 'Open').length;
+        document.getElementById('s-paid').textContent = Object.values(bills).filter(b => b.paid).length;
+
+        const tbody = document.getElementById('admin-recent-tbody');
+        tbody.innerHTML = comps.length === 0
+            ? '<tr><td colspan="5" class="text-center text-muted" style="padding:24px;">No complaints.</td></tr>'
+            : comps.slice(-5).reverse().map(c => `
+      <tr>
+        <td style="color:var(--accent);font-weight:600;">${c.id}</td>
+        <td>${c.consumerId}</td><td>${c.type}</td><td>${formatDate(c.date)}</td>
+        <td><span class="badge ${c.status === 'Resolved' ? 'badge-success' : c.status === 'In Progress' ? 'badge-warning' : 'badge-info'}">${c.status}</span></td>
+      </tr>`).join('');
+    </script>
+</body>
+
+</html>

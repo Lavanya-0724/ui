@@ -1,0 +1,648 @@
+================================================================================
+  EMS UI — FULL ROADMAP & BUILD GUIDE
+  Electricity Management System
+  Stack: HTML + CSS + JavaScript | Storage: localStorage only
+================================================================================
+
+OVERVIEW
+--------
+This is an Electricity Management System (EMS) web app with two user roles:
+
+  CUSTOMER:
+    - Self-register
+    - Login
+    - View dashboard (bill summary, complaint count)
+    - Pay electricity bill (card details, download receipt)
+    - Register complaint/service request
+    - View complaint status
+    - Update profile
+
+  ADMIN:
+    - Login (hardcoded credentials)
+    - View all customer complaints
+    - View customer bills (search by email domain)
+
+No backend. No database. All data is either hardcoded in data.js or stored in
+the browser's localStorage.
+
+
+--------------------------------------------------------------------------------
+FILE STRUCTURE
+--------------------------------------------------------------------------------
+
+d:\EMS UI\
+|
+|-- index.html                        (Customer Login page - ENTRY POINT)
+|
+|-- css\
+|   |-- style.css                     (ALL styles - shared by every page)
+|
+|-- js\
+|   |-- data.js                       (ALL data + localStorage functions)
+|   |-- auth.js                       (Login/logout/session functions)
+|
+|-- pages\
+    |-- customer-register.html        (US0010 - Customer Registration)
+    |-- customer-dashboard.html       (Customer home after login)
+    |-- customer-payment.html         (US0011 - Pay Bill)
+    |-- customer-complaint.html       (US0012 - Register Complaint)
+    |-- customer-complaint-status.html(View own complaints)
+    |-- customer-profile.html         (Story 16 - Update Profile)
+    |-- admin-login.html              (Story 13 - Admin Login)
+    |-- admin-dashboard.html          (Admin home after login)
+    |-- admin-complaints.html         (Story 14 - View Complaints)
+    |-- admin-bills.html              (Story 15 - View Bills by Email Domain)
+
+
+--------------------------------------------------------------------------------
+RULE: EVERY PAGE MUST HAVE THESE 3 LINES AT THE BOTTOM (before </body>)
+--------------------------------------------------------------------------------
+
+  <script src="../js/data.js"></script>
+  <script src="../js/auth.js"></script>
+
+  (For index.html use: src="js/data.js" and src="js/auth.js" — no "../")
+
+Then your page-specific JavaScript goes in a <script> block after those.
+
+
+================================================================================
+  BUILD ORDER — START HERE, GO IN THIS ORDER
+================================================================================
+
++----------+-------------------------------+----------------------------------+
+| PART     | FILE(S)                       | USER STORY                       |
++----------+-------------------------------+----------------------------------+
+| Part 1   | css/style.css                 | Foundation (do this FIRST)       |
+|          | js/data.js                    |                                  |
+|          | js/auth.js                    |                                  |
+|          | index.html                    |                                  |
++----------+-------------------------------+----------------------------------+
+| Part 2   | pages/customer-register.html  | US0010 Customer Registration     |
++----------+-------------------------------+----------------------------------+
+| Part 3   | pages/customer-dashboard.html | Customer Dashboard               |
++----------+-------------------------------+----------------------------------+
+| Part 4   | pages/customer-payment.html   | US0011 Pay Bill                  |
++----------+-------------------------------+----------------------------------+
+| Part 5   | pages/customer-complaint.html | US0012 Register Complaint        |
++----------+-------------------------------+----------------------------------+
+| Part 6   | pages/customer-complaint-     | View Complaint Status            |
+|          |   status.html                 |                                  |
++----------+-------------------------------+----------------------------------+
+| Part 7   | pages/customer-profile.html   | Story 16 Update Profile          |
++----------+-------------------------------+----------------------------------+
+| Part 8   | pages/admin-login.html        | Story 13 Admin Login             |
++----------+-------------------------------+----------------------------------+
+| Part 9   | pages/admin-dashboard.html    | Admin Dashboard                  |
+|          | pages/admin-complaints.html   | Story 14 View Complaints         |
++----------+-------------------------------+----------------------------------+
+| Part 10  | pages/admin-bills.html        | Story 15 View Bills by Domain    |
++----------+-------------------------------+----------------------------------+
+
+
+================================================================================
+PART 1 — FOUNDATION  (Build this FIRST before anything else)
+================================================================================
+
+FILES: style.css, data.js, auth.js, index.html
+
+WHY FIRST:
+  Every single page loads style.css, data.js, and auth.js.
+  Without these three files, no other page will work.
+
+---------- style.css ----------
+  Contains every visual style used across all 14 pages.
+  You do NOT need to change this file. Just link it.
+
+  Key CSS classes you will use in your HTML:
+    .card           = white glass panel/box
+    .card-title     = heading inside a card
+    .card-subtitle  = smaller text under the heading
+    .form-group     = wrapper around each input field
+    .form-label     = label text above an input
+    .form-control   = styling for input, select, textarea
+    .form-row       = puts two form-groups side by side
+    .phone-group    = puts country code select + mobile input side by side
+    .btn            = base button style (always use with a modifier)
+    .btn-primary    = blue gradient button (main action)
+    .btn-secondary  = grey bordered button (cancel/back)
+    .btn-danger     = red button
+    .btn-success    = green button
+    .btn-sm         = small button
+    .btn-lg         = large button
+    .btn-full       = full-width button
+    .alert          = colored message box
+    .alert-success  = green message box
+    .alert-danger   = red message box
+    .alert-info     = blue message box
+    .alert-hidden   = hides the alert (add this class to hide)
+    .navbar         = top navigation bar
+    .nav-brand      = logo + app name in navbar
+    .nav-links      = links in the center of navbar
+    .nav-right      = welcome + logout in the right of navbar
+    .auth-page      = centers content vertically and horizontally (login pages)
+    .auth-card      = width-limited container for login forms
+    .auth-wide      = wider auth-card (for registration)
+    .auth-logo      = logo + title block at top of login page
+    .dashboard-layout = flex container: sidebar + main content
+    .sidebar        = left sidebar
+    .sidebar-item   = each link in the sidebar
+    .sidebar-item.active = highlighted sidebar link
+    .main-content   = right side content area
+    .page-header    = page title section
+    .page-title     = main heading of a page
+    .page-desc      = subtitle under page-title
+    .stats-grid     = grid of stat cards
+    .stat-card      = individual stat box
+    .table-wrap     = scrollable table container
+    .badge          = small colored label
+    .badge-success  = green badge
+    .badge-warning  = yellow badge
+    .badge-info     = blue badge
+    .badge-danger   = red badge
+    .receipt-box    = green-tinted receipt display area
+    .receipt-row    = one row in a receipt (label on left, value on right)
+    .animate-in     = fade + slide up animation on page load
+    .delay-1 to .delay-5 = stagger animations
+    .hidden         = display:none (hides element completely)
+    .text-center    = center text
+    .text-accent    = cyan/blue color
+    .text-muted     = grey color
+    .text-success   = green color
+    .text-danger    = red color
+    .flex-between   = flexbox space-between (used for title + button rows)
+    .flex-center    = flexbox centered
+    .gap-8/12/16    = flex gap sizes
+    .mt-8/16/24/32  = margin-top sizes
+    .mb-8/16/24     = margin-bottom sizes
+
+---------- data.js ----------
+  Contains:
+    1. HARDCODED DATA (never changes):
+       - ADMIN_CREDENTIALS  : { username:'admin', password:'Admin@123' }
+       - SEED_CUSTOMERS     : 4 pre-built customer objects
+       - SEED_BILLS         : bill info per userId
+       - SEED_COMPLAINTS    : 3 pre-built complaints
+       - COMPLAINT_CATEGORIES: dropdown options (type -> [categories])
+       - COUNTRY_CODES      : list of country code options
+       - TITLES             : ['Mr','Mrs','Ms','Dr','Prof']
+
+    2. localStorage KEYS (the key names used to store data):
+       ems_customers    = all customer records
+       ems_complaints   = all complaint records
+       ems_payments     = all payment records
+       ems_bills        = all bill info per userId
+       ems_logged_in_user = current logged-in userId
+       ems_logged_in_role = 'customer' or 'admin'
+       ems_initialized  = flag so seed loads only once
+
+    3. initStorage()
+       Call this on EVERY page: initStorage()
+       It loads the seed data into localStorage if not already done.
+       Must be called BEFORE any other data function.
+
+    4. DATA FUNCTIONS you will call:
+       getCustomers()           returns array of all customers
+       getComplaints()          returns array of all complaints
+       getPayments()            returns array of all payments
+       getBills()               returns object { userId: billInfo }
+       findCustomerByUserId(id) returns one customer object or null
+       addCustomer(obj)         adds a new customer to localStorage
+       updateCustomer(id, data) updates an existing customer by userId
+       getBillForUser(userId)   returns { billAmount, pgCharge, paid, month }
+       markBillPaid(userId)     sets bill.paid = true
+       addComplaint(obj)        adds a complaint to localStorage
+       getComplaintsByUser(id)  returns complaints for one customer
+       addPayment(obj)          saves a payment record
+       setSession(userId, role) logs someone in
+       getSession()             returns { userId, role }
+       clearSession()           logs out (removes session from localStorage)
+       isLoggedIn()             returns true/false
+       generateConsumerId()     returns a random 13-digit string
+       generateComplaintId()    returns 'CMP' + timestamp
+       generateTransactionId()  returns 'TXN' + timestamp
+       formatINR(amount)        returns '₹1,500.00' formatted string
+       formatDate(dateStr)      returns '10 Feb 2026' formatted string
+       todayStr()               returns '2026-03-04' (for storing)
+       todayDisplay()           returns '04 March 2026' (for showing)
+
+---------- auth.js ----------
+  Contains:
+    requireRole('customer')   Call at top of every customer page.
+                              Redirects to login if not logged in as customer.
+    requireRole('admin')      Call at top of every admin page.
+                              Redirects to admin-login if not logged in as admin.
+    logout()                  Clears session, goes to index.html
+    adminLogout()             Clears session, goes to admin-login.html
+    populateNavUser()         Finds element with id="nav-username" and fills it
+                              with the first name of the logged-in customer.
+    redirectIfLoggedIn(true)  On login pages: if already logged in, skips the
+                              form and goes straight to dashboard.
+    handleCustomerLogin(event) Form submit handler for customer login form.
+    handleAdminLogin(event)    Form submit handler for admin login form.
+
+---------- index.html ----------
+  The customer login page. Entry point for the whole app.
+  
+  HOW IT WORKS:
+    1. Page loads -> calls initStorage() to seed the data
+    2. Calls redirectIfLoggedIn(true) -> if already logged in, skip to dashboard
+    3. User fills in User ID + Password
+    4. Form submit calls handleCustomerLogin(event)
+    5. handleCustomerLogin checks credentials via authenticateCustomer()
+    6. If correct -> setSession() -> redirect to pages/customer-dashboard.html
+    7. If wrong -> show error in #login-error div
+
+  IMPORTANT IDs in this file:
+    #login-userid     = User ID input
+    #login-password   = Password input
+    #login-error      = Error message div (has class alert-hidden by default)
+
+
+================================================================================
+PART 2 — US0010: CUSTOMER REGISTRATION
+================================================================================
+
+FILE: pages/customer-register.html
+USER STORY: "As a Customer, I want to be able to self register into the system."
+
+WHERE TO START: The <form id="reg-form"> block
+WHERE TO END: The success screen div (#success-screen)
+
+FIELDS IN THE FORM:
+  #r-title           = Title (select: Mr/Mrs/Ms/Dr/Prof)
+  #r-name            = Customer Name (text, max 50 chars)
+  #r-billno          = Bill Number (number, must be exactly 5 digits)
+  #r-email           = Email (email format validation)
+  #r-country-code    = Country code (select from COUNTRY_CODES)
+  #r-mobile          = Mobile number (text, must be exactly 10 digits)
+  #r-userid          = User ID (text, min 5, max 20, no spaces)
+  #r-password        = Password (password, max 30 chars)
+  #r-confirm-password= Confirm Password (must match #r-password)
+
+VALIDATION RULES:
+  Name         : not empty, max 50 chars
+  Bill Number  : must be exactly 5 digits (regex: /^\d{5}$/)
+  Email        : valid email format (regex: /^[^\s@]+@[^\s@]+\.[^\s@]+$/)
+  Mobile       : exactly 10 digits (regex: /^\d{10}$/)
+  User ID      : 5-20 chars, no spaces
+  Password     : not empty, max 30 chars
+  Confirm Pass : must equal Password field
+  Duplicate ID : check findCustomerByUserId(userId) — must return null
+
+HOW TO SHOW ERRORS:
+  Add class 'input-error' to the input element
+  The .form-error-msg div right after the input will auto-show in red
+
+ON SUCCESSFUL SUBMIT:
+  1. Generate Consumer ID: generateConsumerId()
+  2. Build customer object:
+     { consumerId, billNumber, title, name, email, countryCode, mobile, userId, password }
+  3. Call addCustomer(customer)
+  4. Fill in success screen:
+     #ack-consumer-id = consumerId
+     #ack-name = name
+     #ack-email = email
+  5. Hide #register-section, show #success-screen
+
+RESET BUTTON:
+  Clear all fields, remove all .input-error classes, hide all .form-error-msg,
+  hide #reg-error
+
+
+================================================================================
+PART 3 — CUSTOMER DASHBOARD
+================================================================================
+
+FILE: pages/customer-dashboard.html
+
+WHERE TO START: The <script> block at the bottom
+WHERE TO END: End of the stats + table rendering
+
+WHAT TO DO:
+  1. Call requireRole('customer') — redirects if not logged in
+  2. Call initStorage() + populateNavUser()
+  3. Get userId from getSession().userId
+  4. Get customer: findCustomerByUserId(userId)
+  5. Get bill: getBillForUser(userId)
+  6. Get complaints: getComplaintsByUser(userId)
+
+FILL IN THESE ELEMENTS:
+  #welcome-name        = customer's first name
+  #consumer-id-text    = "Consumer ID: " + customer.consumerId
+  #stat-bill           = formatINR(bill.billAmount + bill.pgCharge)
+  #stat-status         = "Paid" or "Unpaid" (change color via style.color)
+  #stat-complaints     = complaints.length
+  #stat-due            = 15th of next month (calculated with Date)
+
+RECENT COMPLAINTS TABLE (#recent-tbody):
+  Show last 5 complaints, most recent first (.slice(-5).reverse())
+  Each row: Complaint ID | Type | Category | Date | Status badge
+
+
+================================================================================
+PART 4 — US0011: PAY BILL
+================================================================================
+
+FILE: pages/customer-payment.html
+USER STORY: "As a Customer, I want to login and pay the electricity bills."
+
+THIS PAGE HAS 3 STEPS:
+
+STEP 1 — Bill Summary (#step1):
+  Show:   bill.month, customer.consumerId, bill.billAmount,
+          bill.pgCharge, bill.billAmount + bill.pgCharge as Total
+  Radio:  Credit or Debit card (input[name="pay-mode"])
+  Button: "Pay Now" -> calls goToStep2()
+          Check bill.paid -> if true, disable Pay Now button, show alert
+
+  goToStep2():
+    - Read selected mode from radio button
+    - Hide #step1, show #step2
+    - Update step indicator classes
+
+STEP 2 — Card Details (#step2):
+  Fields:
+    #card-no     = Card number (min 16 digits)
+    #card-name   = Cardholder name (min 10 chars)
+    #card-expiry = Expiry date (must match MM/YY format, regex: /^\d{2}\/\d{2}$/)
+    #card-cvv    = CVV (exactly 3 digits)
+  
+  Auto-format expiry: as user types, add '/' after 2 digits
+  
+  On submit (handlePayment):
+    1. Validate all 4 card fields
+    2. Generate txnId: generateTransactionId()
+    3. Call markBillPaid(userId)
+    4. Call addPayment({ txnId, userId, ... })
+    5. Build receipt and render into #receipt-box
+    6. Switch to Step 3
+
+STEP 3 — Confirmation (#step3):
+  Show: Transaction ID, Consumer ID, Customer Name, Bill Month,
+        Bill Amount, PG Charge, Total Paid, Mode, Card last 4 digits, Date
+
+  Download Receipt button (downloadReceipt()):
+    Create a plain text string with all receipt info
+    Create a Blob: new Blob([text], {type:'text/plain'})
+    Create a link: document.createElement('a')
+    Set link.href = URL.createObjectURL(blob)
+    Set link.download = 'EMS_Receipt_' + txnId + '.txt'
+    Click the link programmatically: link.click()
+
+
+================================================================================
+PART 5 — US0012: REGISTER COMPLAINT
+================================================================================
+
+FILE: pages/customer-complaint.html
+USER STORY: "As a Customer, I want to be able to register complaint in the system."
+
+WHERE TO START: Populate the Complaint Type dropdown from COMPLAINT_CATEGORIES
+WHERE TO END: The success screen showing the Complaint ID
+
+DYNAMIC DROPDOWN:
+  Complaint Type dropdown (#comp-type):
+    Populate from Object.keys(COMPLAINT_CATEGORIES)
+    
+  Category dropdown (#comp-category):
+    When Type changes -> run updateCategories()
+    updateCategories() reads COMPLAINT_CATEGORIES[selectedType]
+    Clears old options, adds new ones
+
+AUTO-FILL:
+  Pre-fill #comp-consumer-no with customer.consumerId
+
+FORM FIELDS:
+  #comp-type        = Complaint Type (dropdown)
+  #comp-category    = Category (dropdown, auto-filled)
+  #comp-contact     = Contact Person (text, required)
+  #comp-landmark    = Landmark (text, optional)
+  #comp-consumer-no = Consumer number (13 digits)
+  #comp-mobile      = Mobile (10 digits)
+  #comp-desc        = Problem Description (textarea, required)
+  #comp-address     = Address (textarea, required)
+
+ON SUBMIT:
+  1. Validate all required fields
+  2. Generate ID: generateComplaintId()
+  3. Build complaint object:
+     { id, consumerId, userId, type, category, contact, landmark,
+       description, mobile, address, status:'Open', date:todayStr() }
+  4. Call addComplaint(complaint)
+  5. Show #comp-success, fill #comp-receipt with complaint details
+  6. Hide #comp-form-section
+
+CANCEL BUTTON:
+  Reset form, clear errors, clear category dropdown
+
+
+================================================================================
+PART 6 — COMPLAINT STATUS
+================================================================================
+
+FILE: pages/customer-complaint-status.html
+
+WHERE TO START: Populate type filter, then call renderTable()
+WHERE TO END: End of renderTable() function
+
+  renderTable():
+    1. Get filter values: status, type
+    2. Get data: getComplaintsByUser(userId)
+    3. Apply filters
+    4. Update count badge (#count-badge)
+    5. Render rows into #complaints-tbody
+    6. Each row has a badge colored by status
+
+  Filters:
+    #filter-status = dropdown filter by status
+    #filter-type   = dropdown filter by complaint type
+    Use clearFilters() to reset both and re-render
+
+
+================================================================================
+PART 7 — STORY 16: CUSTOMER UPDATE PROFILE
+================================================================================
+
+FILE: pages/customer-profile.html
+USER STORY: "As a customer I can update my profile."
+
+WHERE TO START: loadProfile() function
+WHERE TO END: handleProfileUpdate() saves and shows success
+
+  loadProfile():
+    Get customer via findCustomerByUserId(userId)
+    Fill in all form fields from customer data
+    Clear password fields
+
+  EDITABLE FIELDS:
+    #p-title        = Title (select)
+    #p-name         = Name (max 50)
+    #p-email        = Email
+    #p-country-code = Country code (select)
+    #p-mobile       = Mobile number
+    #p-password     = New password (LEAVE BLANK = keep current)
+    #p-confirm      = Confirm new password
+
+  READ-ONLY (just display, never save):
+    #p-userid-display = userId (shown as text, not editable)
+    #profile-consumer-id = consumerId
+
+  ON SAVE:
+    1. Validate name and email
+    2. If password field is not empty, check confirm match
+    3. Build updates object: { title, name, email, countryCode, mobile }
+    4. If password not empty, add password to updates
+    5. Call updateCustomer(userId, updates)
+    6. Show success alert (#profile-success) for 4 seconds
+    7. Update navbar username text
+
+  CANCEL:
+    Call loadProfile() again to discard changes
+
+
+================================================================================
+PART 8 — STORY 13: ADMIN LOGIN
+================================================================================
+
+FILE: pages/admin-login.html
+USER STORY: "Admin should be able to login (hardcode the credentials)."
+
+HARDCODED CREDENTIALS (in data.js):
+  username: 'admin'
+  password: 'Admin@123'
+
+WHERE TO START: The <form> element with onsubmit="handleAdminLogin(event)"
+WHERE TO END: The script block that checks if already logged in
+
+HOW IT WORKS:
+  1. Page loads -> checks if already logged in as admin -> skips to dashboard
+  2. User fills #admin-username and #admin-password
+  3. Form submits -> handleAdminLogin(event) runs
+  4. Calls authenticateAdmin(username, password) from data.js
+  5. If match -> setSession('admin', 'admin') -> redirect to admin-dashboard.html
+  6. If no match -> show #admin-login-error
+
+IDs IN THIS FILE:
+  #admin-username      = Username input
+  #admin-password      = Password input
+  #admin-login-error   = Error alert (hidden by default)
+
+
+================================================================================
+PART 9 — STORY 14: ADMIN VIEW COMPLAINTS
+================================================================================
+
+FILE: pages/admin-complaints.html
+USER STORY: "Admin should be able to view the customer complaints."
+
+WHERE TO START: Populate type filter dropdown, call renderTable()
+WHERE TO END: End of renderTable() and clearFilters()
+
+  renderTable():
+    1. Get all complaints: getComplaints()
+    2. Apply status filter (#f-status)
+    3. Apply type filter (#f-type)
+    4. Apply text search (#f-search) — match against consumerId, contact, id
+    5. Update count badge (#c-count-badge)
+    6. Render into #complaints-tbody
+    
+  COLUMNS: Complaint ID | Consumer ID | Type | Category | Contact Person | Mobile | Date | Status
+
+  FILTERS:
+    #f-status  = Status dropdown
+    #f-type    = Complaint type dropdown
+    #f-search  = Text search input (searches Consumer ID, Contact, Complaint ID)
+
+
+================================================================================
+PART 10 — STORY 15: ADMIN VIEW BILLS
+================================================================================
+
+FILE: pages/admin-bills.html
+USER STORY: "Admin should be able to view the bills of customer details."
+NOTE FROM SPEC: Search by Email Domain (gmail, yahoo, hotmail etc.)
+
+WHERE TO START: renderBills() function
+WHERE TO END: clearBillFilters() and the initial renderBills() call
+
+SEARCH INPUTS:
+  #domain-input   = Text input for email domain (e.g. "gmail")
+  #domain-select  = Dropdown for common domains (gmail, yahoo, hotmail, outlook)
+  Both are synced: selecting one updates the other
+
+FILTERS:
+  #f-payment  = Payment status (All / Paid / Unpaid)
+  #f-name     = Search by name, consumer ID, or email
+
+  renderBills():
+    1. Get domain from input or select
+    2. Get all customers: getCustomers()
+    3. Map each customer to include their bill: getBills()[customer.userId]
+    4. Filter by domain: check if customer.email includes '@' + domain
+    5. Filter by payment status
+    6. Filter by name/id search
+    7. Update stat cards: total shown, paid count, unpaid count
+    8. Render into #bills-tbody
+
+  COLUMNS: Consumer ID | Customer Name | Email | Bill No | Month | Bill Amount | PG Charge | Total | Status
+
+  clearBillFilters():
+    Reset all inputs and selects, call renderBills()
+
+  Initial call on page load: renderBills() (shows all customers)
+
+
+================================================================================
+SUMMARY: DEMO CREDENTIALS
+================================================================================
+
+  CUSTOMER LOGIN (index.html):
+    User ID: ramesh01   Password: Pass@1234
+    User ID: priya02    Password: Pass@5678
+    User ID: amitshah   Password: Amit@999
+    User ID: divya04    Password: Divya@007
+
+  ADMIN LOGIN (pages/admin-login.html):
+    Username: admin     Password: Admin@123
+
+
+================================================================================
+HOW TO RESET ALL DATA
+================================================================================
+
+  1. Open browser DevTools (press F12)
+  2. Go to Application tab
+  3. Find Local Storage on the left panel
+  4. Delete all keys starting with "ems_"
+  5. Refresh the page
+  Seed data will reload automatically.
+
+
+================================================================================
+SPLITTING ACROSS SYSTEMS (3-SYSTEM DIVISION)
+================================================================================
+
+  SYSTEM A (Foundation + Core Customer):
+    Part 1 : css/style.css + js/data.js + js/auth.js + index.html
+    Part 2 : pages/customer-register.html
+    Part 3 : pages/customer-dashboard.html
+    Part 4 : pages/customer-payment.html
+
+  SYSTEM B (Secondary Customer):
+    Part 5 : pages/customer-complaint.html
+    Part 6 : pages/customer-complaint-status.html
+    Part 7 : pages/customer-profile.html
+
+  SYSTEM C (Admin):
+    Part 8 : pages/admin-login.html
+    Part 9 : pages/admin-dashboard.html + pages/admin-complaints.html
+    Part 10: pages/admin-bills.html
+
+  IMPORTANT: Copy style.css, data.js, and auth.js to EVERY system
+             before you start coding the pages on that system.
+
+
+================================================================================
+  END OF ROADMAP
+================================================================================

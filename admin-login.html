@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <title>Admin Login — EMS</title>
+    <link rel="stylesheet" href="../css/style.css" />
+</head>
+
+<body>
+    <div class="page-wrapper">
+        <div class="auth-page">
+            <div class="auth-card animate-in">
+
+                <div class="auth-logo">
+                    <div class="auth-logo-icon" style="background:linear-gradient(135deg,#7c5cfc,#c471ed);">🔐</div>
+                    <div>
+                        <div class="auth-logo-title">Admin Portal</div>
+                        <div class="auth-logo-sub">Electricity Management System</div>
+                    </div>
+                </div>
+
+                <div id="admin-login-error" class="alert alert-danger alert-hidden"></div>
+
+                <div class="card animate-in delay-1">
+                    <div class="card-title">Administrator Login</div>
+                    <div class="card-subtitle">Story 13 — Restricted to authorised personnel only</div>
+
+                    <form id="admin-login-form" onsubmit="handleAdminLogin(event)" novalidate>
+                        <div class="form-group">
+                            <label class="form-label" for="admin-username">Username</label>
+                            <input id="admin-username" class="form-control" type="text" placeholder="Admin username"
+                                required autocomplete="username" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="admin-password">Password</label>
+                            <input id="admin-password" class="form-control" type="password" placeholder="Admin password"
+                                required autocomplete="current-password" />
+                        </div>
+                        <button type="submit" class="btn btn-lg btn-full mt-8"
+                            style="background:linear-gradient(135deg,#7c5cfc,#c471ed);color:#fff;box-shadow:0 4px 16px rgba(124,92,252,0.35);">
+                            🔐 Admin Sign In
+                        </button>
+                    </form>
+
+                    <div class="text-center mt-16">
+                        <a href="../index.html" class="text-sm text-muted">← Customer Portal</a>
+                    </div>
+                </div>
+
+                <div class="card card-sm mt-16 animate-in delay-2" style="border-color:rgba(124,92,252,0.25);">
+                    <div class="text-sm fw-600 mb-8" style="color:#7c5cfc;">🧪 Admin Credentials</div>
+                    <div class="text-sm text-muted">Username: <strong style="color:var(--text-primary)">admin</strong>
+                        &nbsp;|&nbsp; Password: <strong style="color:var(--text-primary)">Admin@123</strong></div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+    <script src="../js/data.js"></script>
+    <script src="../js/auth.js"></script>
+    <script>
+        initStorage();
+        (function () { const { userId, role } = getSession(); if (userId && role === 'admin') window.location.href = 'admin-dashboard.html'; })();
+    </script>
+</body>
+
+</html>

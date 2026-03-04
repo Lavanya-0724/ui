@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <title>View Complaints — EMS Admin</title>
+    <link rel="stylesheet" href="../css/style.css" />
+</head>
+
+<body>
+    <div class="page-wrapper">
+        <nav class="navbar">
+            <div class="nav-brand">
+                <div class="brand-icon" style="background:linear-gradient(135deg,#7c5cfc,#c471ed);">🔐</div> EMS Admin
+            </div>
+            <div class="nav-links">
+                <a href="admin-dashboard.html">Dashboard</a>
+                <a href="admin-complaints.html" class="active">Complaints</a>
+                <a href="admin-bills.html">Customer Bills</a>
+            </div>
+            <div class="nav-right">
+                <span class="nav-user">Logged in as <span style="color:#7c5cfc">Admin</span></span>
+                <button class="btn btn-secondary btn-sm" onclick="adminLogout()">Logout</button>
+            </div>
+        </nav>
+
+        <div class="dashboard-layout">
+            <aside class="sidebar">
+                <a class="sidebar-item" href="admin-dashboard.html"><span class="icon">🏠</span> Dashboard</a>
+                <a class="sidebar-item active" href="admin-complaints.html"><span class="icon">📋</span> View
+                    Complaints</a>
+                <a class="sidebar-item" href="admin-bills.html"><span class="icon">🧾</span> View Bills</a>
+                <div class="sidebar-divider"></div>
+                <a class="sidebar-item" href="#" onclick="adminLogout();return false;"
+                    style="color:var(--danger);"><span class="icon">🚪</span> Logout</a>
+            </aside>
+
+            <main class="main-content">
+                <div class="page-header animate-in">
+                    <div class="page-title">📋 Customer Complaints</div>
+                    <div class="page-desc">Story 14 — View and filter all customer complaints</div>
+                </div>
+
+                <!-- Filters -->
+                <div class="card card-sm animate-in delay-1 mb-16">
+                    <div class="flex gap-12" style="flex-wrap:wrap; align-items:flex-end;">
+                        <div class="form-group" style="margin:0; flex:1; min-width:160px;">
+                            <label class="form-label">Status</label>
+                            <select id="f-status" class="form-control" onchange="renderTable()">
+                                <option value="">All Status</option>
+                                <option value="Open">Open</option>
+                                <option value="In Progress">In Progress</option>
+                                <option value="Resolved">Resolved</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="margin:0; flex:1; min-width:160px;">
+                            <label class="form-label">Complaint Type</label>
+                            <select id="f-type" class="form-control" onchange="renderTable()">
+                                <option value="">All Types</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="margin:0; flex:2; min-width:200px;">
+                            <label class="form-label">Search Consumer ID / Contact</label>
+                            <input id="f-search" class="form-control" type="text" placeholder="Type to search..."
+                                oninput="renderTable()" />
+                        </div>
+                        <button class="btn btn-secondary btn-sm" onclick="clearFilters()">✕ Clear</button>
+                    </div>
+                </div>
+
+                <!-- Table -->
+                <div class="card animate-in delay-2">
+                    <div class="flex-between mb-16">
+                        <div class="card-title" style="margin:0;">All Complaints <span id="c-count-badge"
+                                class="badge badge-info" style="margin-left:8px;">0</span></div>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Complaint ID</th>
+                                    <th>Consumer ID</th>
+                                    <th>Type</th>
+                                    <th>Category</th>
+                                    <th>Contact Person</th>
+                                    <th>Mobile</th>
+                                    <th>Date</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="complaints-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+    <script src="../js/data.js"></script>
+    <script src="../js/auth.js"></script>
+    <script>
+        if (!requireRole('admin')) throw '';
+        initStorage();
+
+        /* Populate type filter */
+        const typeF = document.getElementById('f-type');
+        Object.keys(COMPLAINT_CATEGORIES).forEach(t => {
+            const o = document.createElement('option'); o.value = t; o.textContent = t; typeF.appendChild(o);
+        });
+
+        function renderTable() {
+            const status = document.getElementById('f-status').value;
+            const type = document.getElementById('f-type').value;
+            const search = document.getElementById('f-search').value.trim().toLowerCase();
+            let data = getComplaints();
+            if (status) data = data.filter(c => c.status === status);
+            if (type) data = data.filter(c => c.type === type);
+            if (search) data = data.filter(c =>
+                c.consumerId.toLowerCase().includes(search) ||
+                c.contact.toLowerCase().includes(search) ||
+                c.id.toLowerCase().includes(search)
+            );
+            document.getElementById('c-count-badge').textContent = data.length;
+            const tbody = document.getElementById('complaints-tbody');
+            if (data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted" style="padding:28px;">No complaints found.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = data.slice().reverse().map(c => `
+      <tr>
+        <td style="color:var(--accent);font-weight:600;">${c.id}</td>
+        <td>${c.consumerId}</td>
+        <td>${c.type}</td>
+        <td>${c.category}</td>
+        <td>${c.contact}</td>
+        <td>${c.mobile}</td>
+        <td>${formatDate(c.date)}</td>
+        <td><span class="badge ${c.status === 'Resolved' ? 'badge-success' : c.status === 'In Progress' ? 'badge-warning' : 'badge-info'}">${c.status}</span></td>
+      </tr>`).join('');
+        }
+        function clearFilters() {
+            document.getElementById('f-status').value = '';
+            document.getElementById('f-type').value = '';
+            document.getElementById('f-search').value = '';
+            renderTable();
+        }
+        renderTable();
+    </script>
+</body>
+
+</html>

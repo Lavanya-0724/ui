@@ -1,0 +1,729 @@
+================================================================================
+  EMS UI — CODE EXPLANATION GUIDE
+  What every part of the code does, line by line concepts
+================================================================================
+
+This file explains every file, every function, and every important concept
+in the EMS UI codebase so you can understand, modify, and complete it.
+
+
+================================================================================
+FILE: css/style.css
+================================================================================
+
+PURPOSE:
+  This is the ONLY CSS file. Every page links to it. You never need to write
+  inline styles (style="...") for standard components — just use class names.
+
+HOW CSS VARIABLES WORK:
+  At the top of the file is a :root {} block.
+  This defines color names and sizes used everywhere.
+  Example:
+    --accent: #00c8ff        (the cyan/blue used for highlights)
+    --danger: #ff4d6d        (red, used for errors)
+    --success: #00e5a0       (green, used for success messages)
+    --bg-card: rgba(...)     (the semi-transparent card background)
+
+  When you see "color: var(--accent)" in a style,
+  it uses the value of --accent from :root.
+  Change the value in :root and it updates everywhere automatically.
+
+THEME:
+  Dark background (#080d1a = near-black navy)
+  Cyan accent (#00c8ff) for interactive elements
+  All text is off-white (#f0f4ff)
+  Cards are semi-transparent with a blur effect (glassmorphism)
+
+ANIMATIONS:
+  .animate-in = slides the element up from below + fades in on page load
+  .delay-1 to .delay-5 = staggers animation start times so elements
+                          appear one after another instead of all at once
+
+RESPONSIVE:
+  At the bottom there are @media blocks.
+  On screens smaller than 768px:
+    - Sidebar becomes a horizontal row
+    - 2-column form rows become 1 column
+    - Navbar links hide (to simplify mobile view)
+
+
+================================================================================
+FILE: js/data.js
+================================================================================
+
+PURPOSE:
+  Central data store. Contains all hardcoded data and all functions for
+  reading/writing to localStorage. Every page uses this file.
+
+---- HARDCODED DATA ----
+
+ADMIN_CREDENTIALS:
+  A plain object: { username: 'admin', password: 'Admin@123' }
+  Used by authenticateAdmin() to check admin login.
+  Never stored in localStorage — always stays in code.
+
+SEED_CUSTOMERS (array of 4 customer objects):
+  Each object has:
+    consumerId  : 13-digit string (like '1234567890001')
+    billNumber  : 5-digit string
+    title       : 'Mr', 'Mrs', etc.
+    name        : Full name string
+    email       : Email address
+    countryCode : '+91', '+1', etc.
+    mobile      : 10-digit string (no country code)
+    userId      : Login username (e.g. 'ramesh01')
+    password    : Plain text password
+  
+  These are loaded into localStorage only ONCE when the app first opens.
+
+SEED_BILLS (object, keys are userIds):
+  Example:
+    'ramesh01': { billAmount: 1500, pgCharge: 30, paid: false, month: 'February 2026' }
+  
+  pgCharge = the payment gateway charge added to the bill.
+  paid = false means the bill hasn't been paid yet.
+
+SEED_COMPLAINTS (array of 3 complaint objects):
+  Each object has:
+    id          : Unique ID like 'CMP0001'
+    consumerId  : 13-digit consumer number
+    userId      : Which customer's complaint this is
+    type        : Complaint type string
+    category    : Sub-category string
+    contact     : Contact person name
+    landmark    : Nearby landmark
+    description : Free text problem description
+    mobile      : 10-digit string
+    address     : Full address
+    status      : 'Open', 'In Progress', or 'Resolved'
+    date        : Date string in 'YYYY-MM-DD' format
+
+COMPLAINT_CATEGORIES (object):
+  Keys are complaint types.
+  Values are arrays of sub-categories.
+  Example:
+    'Voltage related': ['Low Voltage', 'High Voltage', 'Voltage Fluctuation']
+  
+  Used in two places:
+    1. customer-complaint.html — to populate both dropdowns
+    2. admin-complaints.html — to populate the type filter
+
+COUNTRY_CODES (array of objects):
+  Each: { code: '+91', label: 'India (+91)' }
+  Used to populate the country code dropdown in registration and profile pages.
+
+TITLES (array):
+  ['Mr', 'Mrs', 'Ms', 'Dr', 'Prof']
+  Used in registration and profile pages.
+
+---- localStorage FLOW ----
+
+HOW IT WORKS:
+  localStorage is the browser's built-in key-value storage.
+  Data survives page refreshes and browser close/reopen.
+  Data is stored as strings, so objects are converted via JSON.stringify()
+  and read back via JSON.parse().
+
+initStorage():
+  Called on every page.
+  Checks if 'ems_initialized' key exists in localStorage.
+  If NOT exists: loads all seed arrays into localStorage and sets initialized flag.
+  If already exists: does nothing (data was already loaded).
+  
+  This ensures seed data loads only ONCE.
+  If you want to reset data, clear the localStorage manually (see ROADMAP.txt).
+
+---- GETTER FUNCTIONS ----
+
+getCustomers():
+  Reads 'ems_customers' from localStorage.
+  Parses the JSON string back to an array.
+  Returns: array of customer objects (or empty array if nothing stored).
+
+getComplaints():
+  Same but for 'ems_complaints'.
+
+getPayments():
+  Same but for 'ems_payments'.
+
+getBills():
+  Reads 'ems_bills'. Returns an OBJECT (not array).
+  Keys are userIds, values are bill info.
+
+---- SETTER FUNCTIONS ----
+
+saveCustomers(arr):
+  Takes an array, converts to JSON string, stores in 'ems_customers'.
+
+saveComplaints(arr), savePayments(arr), saveBills(obj):
+  Same pattern for other data.
+
+---- CUSTOMER HELPER FUNCTIONS ----
+
+findCustomerByUserId(userId):
+  Gets all customers, finds the one where customer.userId === userId.
+  Returns the customer object, or null if not found.
+  Used: login page, dashboard, payment, complaint, profile pages.
+
+findCustomerByConsumerId(consumerId):
+  Same but searches by consumerId (13-digit number).
+
+addCustomer(customer):
+  Gets all customers array, pushes new customer to end, saves back.
+  Used only in: customer-register.html
+
+updateCustomer(userId, updates):
+  Gets all customers, finds the one with matching userId,
+  merges updates into that customer using spread operator: { ...existing, ...updates }
+  Saves back to localStorage.
+  Used only in: customer-profile.html
+
+---- BILL HELPER FUNCTIONS ----
+
+getBillForUser(userId):
+  Gets all bills object.
+  Returns bills[userId] or a default object if userId not found.
+  Default: { billAmount:0, pgCharge:0, paid:false, month:'—' }
+  
+  Example usage:
+    const bill = getBillForUser('ramesh01')
+    // bill.billAmount = 1500
+    // bill.pgCharge = 30
+    // bill.paid = false
+
+markBillPaid(userId):
+  Gets bills object, sets bills[userId].paid = true, saves back.
+  Used after successful payment in customer-payment.html.
+
+---- COMPLAINT HELPER FUNCTIONS ----
+
+addComplaint(complaint):
+  Gets complaints array, pushes new complaint, saves back.
+  Used in: customer-complaint.html
+
+getComplaintsByUser(userId):
+  Gets all complaints, filters to only those where complaint.userId === userId.
+  Used in: customer-dashboard.html, customer-complaint-status.html
+
+---- PAYMENT HELPER FUNCTIONS ----
+
+addPayment(payment):
+  Gets payments array, pushes new payment record, saves back.
+  Used in: customer-payment.html after card form submit.
+
+---- SESSION HELPER FUNCTIONS ----
+
+setSession(userId, role):
+  Stores userId in 'ems_logged_in_user' localStorage key.
+  Stores role ('customer' or 'admin') in 'ems_logged_in_role' key.
+  Called after successful login.
+
+getSession():
+  Returns: { userId: '...', role: '...' }
+  Used on every protected page to know who is logged in.
+
+clearSession():
+  Removes both session keys from localStorage.
+  Called by logout() and adminLogout().
+
+isLoggedIn():
+  Returns true if 'ems_logged_in_user' exists in localStorage.
+
+---- AUTH HELPER FUNCTIONS ----
+
+authenticateCustomer(userId, password):
+  Finds customer by userId using findCustomerByUserId().
+  Checks if customer.password === password.
+  Returns customer object if match, null if not.
+
+authenticateAdmin(username, password):
+  Compares against ADMIN_CREDENTIALS object directly.
+  Returns true/false.
+
+---- ID GENERATOR FUNCTIONS ----
+
+generateConsumerId():
+  Returns a 13-character string starting with '1'.
+  Combines current timestamp + random number for uniqueness.
+  Example: '1230456712034'
+
+generateComplaintId():
+  Returns 'CMP' + last 7 digits of current timestamp.
+  Example: 'CMP0123456'
+
+generateTransactionId():
+  Returns 'TXN' + full timestamp.
+  Example: 'TXN1741073623456'
+
+---- FORMATTER FUNCTIONS ----
+
+formatINR(amount):
+  Converts a number to Indian Rupee format.
+  Example: formatINR(1530) returns '₹1,530.00'
+  Uses JavaScript's built-in toLocaleString('en-IN') method.
+
+formatDate(dateStr):
+  Converts 'YYYY-MM-DD' to readable format.
+  Example: formatDate('2026-02-10') returns '10 Feb 2026'
+
+todayStr():
+  Returns today's date as 'YYYY-MM-DD' string. Used for storing.
+  Example: '2026-03-04'
+
+todayDisplay():
+  Returns today's date as '04 March 2026'. Used for showing in receipts.
+
+
+================================================================================
+FILE: js/auth.js
+================================================================================
+
+PURPOSE:
+  Handles who can access which pages and how login/logout works.
+  Depends on data.js being loaded first (uses functions from data.js).
+
+requireRole(role):
+  MOST IMPORTANT FUNCTION. Call at top of every protected page.
+  
+  How it works:
+    1. Calls getSession() to get { userId, role }
+    2. If userId is null/empty: not logged in -> redirect to login page
+    3. If role doesn't match the required role: redirect to correct login
+    4. If all OK: returns true, page continues loading
+
+  Example call:
+    if (!requireRole('customer')) throw '';
+    // The throw '' stops the rest of the script from running
+    // if the user was redirected (browser navigates away immediately)
+
+  For admin pages:
+    if (!requireRole('admin')) throw '';
+
+logout():
+  Calls clearSession() to remove session from localStorage.
+  Redirects to '../index.html' (one folder up, since pages are in /pages/).
+
+adminLogout():
+  Calls clearSession().
+  Redirects to 'admin-login.html' (same folder, since admin pages are in /pages/).
+
+populateNavUser():
+  Looks for an element with id="nav-username" in the current page.
+  Gets the logged-in userId from session.
+  Finds the customer object.
+  Sets the element's text to the customer's first name (splits on space, takes [0]).
+  
+  Example: customer.name = 'Ramesh Kumar' -> nav shows 'Ramesh'
+
+redirectIfLoggedIn(fromRoot):
+  Used on LOGIN PAGES ONLY (index.html and admin-login.html).
+  If user is already logged in, skip the login form and go to dashboard.
+  
+  fromRoot = true means we're in root folder (/), so paths start with 'pages/'
+  fromRoot = false (default) means we're in /pages/, so no prefix needed.
+
+handleCustomerLogin(event):
+  Called by the login form's onsubmit attribute.
+  event.preventDefault() stops the form from doing a real HTTP submit.
+  Reads #login-userid and #login-password values.
+  Calls authenticateCustomer(userId, password).
+  If success: setSession() + redirect to customer-dashboard.html.
+  If fail: shows error in #login-error div.
+
+handleAdminLogin(event):
+  Same pattern but for admin.
+  Calls authenticateAdmin() instead.
+  On success: redirects to admin-dashboard.html.
+
+
+================================================================================
+FILE: index.html  (Customer Login — Root Entry Point)
+================================================================================
+
+STRUCTURE:
+  <div class="page-wrapper">         (outer wrapper, has position:relative z-index:1)
+    <div class="auth-page">          (full-height flex center)
+      <div class="auth-card">        (max-width container)
+        
+        .auth-logo block             (icon + title + subtitle)
+        
+        #login-error div             (red alert, hidden by default with alert-hidden)
+        
+        .card div                    (white glass card)
+          h2 .card-title             (heading: "Customer Login")
+          p .card-subtitle           (subheading)
+          
+          <form id="login-form" onsubmit="handleCustomerLogin(event)">
+            form-group for userid    (#login-userid)
+            form-group for password  (#login-password)
+            submit button            (calls handleCustomerLogin via onsubmit)
+          </form>
+          
+          .divider                   ("or" divider line)
+          
+          link to register page
+
+        link to admin login          (small, at bottom)
+        
+        demo credentials card        (card-sm with cyan border)
+
+HOW CSS CONNECTS:
+  The background radial gradients (blue glow top, purple glow bottom-right)
+  come from the body::before pseudoelement in style.css.
+  You don't need to add anything to the HTML for this to appear.
+
+SCRIPT AT THE BOTTOM:
+  <script src="js/data.js"></script>    (must be loaded before auth.js)
+  <script src="js/auth.js"></script>
+  <script>
+    initStorage();                      (seeds localStorage if first time)
+    redirectIfLoggedIn(true);           (skip login if already logged in)
+  </script>
+
+WHY true IN redirectIfLoggedIn(true):
+  index.html is in the ROOT folder.
+  admin-dashboard.html and customer-dashboard.html are in /pages/.
+  So the path to reach them is 'pages/customer-dashboard.html'.
+  The true argument adds the 'pages/' prefix to the redirect paths.
+
+
+================================================================================
+FILE: pages/customer-register.html  (US0010)
+================================================================================
+
+TWO SECTIONS (only one visible at a time):
+  #register-section  = the registration form (visible by default)
+  #success-screen    = the success acknowledgment (hidden by default, has class 'hidden')
+
+FORM STRUCTURE:
+  The form has id="reg-form" and onsubmit="handleRegister(event)".
+  
+  Row 1 (form-row): Title select + Name input
+  Row 2 (form-row): Bill Number + Email
+  Row 3: Mobile (phone-group = country code select + input side by side)
+  Row 4 (form-row): User ID + Password
+  Row 5: Confirm Password
+
+  Each field has a .form-error-msg div right after the input.
+  This div is hidden by default (display:none).
+  When validation fails, add class 'input-error' to the input
+  AND show the error message by setting its display to 'block'.
+
+ERROR DISPLAY PATTERN:
+  function setError(inputId, show) {
+    const el = document.getElementById(inputId)
+    const err = el.nextElementSibling    <-- the .form-error-msg div
+    if (show) {
+      el.classList.add('input-error')    <-- turns input border red
+      err.style.display = 'block'        <-- shows error message
+    } else {
+      el.classList.remove('input-error')
+      err.style.display = 'none'
+    }
+  }
+
+  For mobile and password-confirm, their error msgs have IDs because
+  they're not directly nextElementSibling, so we use getElementById instead.
+
+SUCCESS SCREEN:
+  After addCustomer() is called:
+  1. Set text of #ack-consumer-id, #ack-name, #ack-email
+  2. document.getElementById('register-section').classList.add('hidden')
+  3. document.getElementById('success-screen').classList.remove('hidden')
+
+DROPDOWN POPULATION (done in script block):
+  TITLES array -> loop -> create <option> -> append to #r-title select
+  COUNTRY_CODES array -> loop -> create <option> -> append to #r-country-code
+
+
+================================================================================
+FILE: pages/customer-payment.html  (US0011)
+================================================================================
+
+THREE STEP SECTIONS:
+  #step1 = Bill summary (visible by default)
+  #step2 = Card details form (hidden, class 'hidden')
+  #step3 = Confirmation/receipt (hidden, class 'hidden')
+
+STEP INDICATOR:
+  Three .step divs: #step1-ind, #step2-ind, #step3-ind
+  CSS classes used to show progress:
+    .active = blue/highlighted (currently on this step)
+    .done   = shows as completed (checkmark style)
+
+NAVIGATION BETWEEN STEPS:
+  goToStep2():
+    - Validates that bill is not already paid
+    - Reads the radio button selection
+    - Hides step1, shows step2
+    - Updates step indicator
+
+  goToStep1() (Back button in step 2):
+    - Hides step2, shows step1
+    - Resets step indicator
+
+  (No separate function for step3 — it's shown from handlePayment)
+
+EXPIRY DATE INPUT:
+  Automatically adds '/' after 2 digits are typed.
+  Listener on #card-expiry 'input' event:
+    - Strips all non-digits from current value
+    - If 2 or more digits entered, inserts '/' between positions 2 and 3
+    - This gives MM/YY format automatically
+
+PAYMENT HANDLING (handlePayment):
+  1. Validate: card no >= 16 digits, name >= 10 chars,
+               expiry matches /^\d{2}\/\d{2}$/, cvv exactly 3 digits
+  2. Build txnData object with all receipt information
+  3. markBillPaid(userId) — records bill as paid in localStorage
+  4. addPayment(txnData) — records transaction in localStorage
+  5. Build HTML string for #receipt-box using receipt-row divs
+  6. Switch to step 3
+
+DOWNLOAD RECEIPT:
+  Creates a Blob (like an in-memory text file)
+  Creates a temporary <a> element with href = URL.createObjectURL(blob)
+  Sets download attribute to filename
+  Programmatically clicks the link
+  Then revokes the URL (cleanup)
+
+
+================================================================================
+FILE: pages/customer-complaint.html  (US0012)
+================================================================================
+
+DYNAMIC CATEGORY DROPDOWN:
+  updateCategories() runs when the type dropdown changes.
+  It reads COMPLAINT_CATEGORIES[selectedType] — this is an array.
+  It clears the category dropdown and adds new <option> elements.
+  If type is empty /'-- Select Type --', category shows only the placeholder.
+
+CONSUMER NUMBER PRE-FILL:
+  After getting the customer object (findCustomerByUserId),
+  set: document.getElementById('comp-consumer-no').value = cust.consumerId
+  This saves the user from having to type their own 13-digit ID.
+
+VALIDATION:
+  Same setErr() pattern as registration page.
+  Consumer No validation: /^\d{13}$/ — must be exactly 13 digits
+  Mobile validation: /^\d{10}$/ — must be exactly 10 digits
+
+SUCCESS SCREEN:
+  Similar to registration success — hide form, show success div.
+  newComplaint() function resets everything and shows the form again.
+
+CANCEL BUTTON:
+  Calls cancelComplaint() which resets the form and clears the category dropdown.
+
+
+================================================================================
+FILE: pages/customer-complaint-status.html
+================================================================================
+
+renderTable():
+  Gets complaints for logged-in user: getComplaintsByUser(userId)
+  Applies filters from the two dropdowns
+  If no complaints match: shows "No complaints found." row
+  Otherwise: maps each complaint to a <tr> HTML string
+  
+  .slice().reverse() is used to show newest complaints first.
+  (reverse() mutates the array, so .slice() makes a copy first)
+
+BADGE COLORING:
+  Uses a ternary (if/else) inside the template literal:
+    c.status==='Resolved' ? 'badge-success' : c.status==='In Progress' ? 'badge-warning' : 'badge-info'
+  = if Resolved -> green, if In Progress -> yellow, otherwise -> blue (Open)
+
+
+================================================================================
+FILE: pages/customer-profile.html  (Story 16)
+================================================================================
+
+loadProfile():
+  Called on page load AND when user clicks Cancel.
+  Reads current customer data from localStorage.
+  Fills in form fields with current values.
+  Clears password fields (never pre-fill passwords).
+
+PASSWORD CHANGE LOGIC:
+  If #p-password is empty -> skip password validation completely, don't update password.
+  If #p-password has something -> require #p-confirm to match,
+     and add password to the updates object.
+
+updateCustomer() CALL:
+  Passes only the fields that changed using an object:
+    const updates = { title, name, email, countryCode, mobile }
+    if (pass.trim()) updates.password = pass
+    updateCustomer(userId, updates)
+  
+  updateCustomer() in data.js merges this with the existing customer using spread:
+    list[i] = { ...list[i], ...updates }
+  So any field not in updates stays as it was.
+
+
+================================================================================
+FILE: pages/admin-login.html  (Story 13)
+================================================================================
+
+Same structure as index.html but:
+  - Purple/violet color scheme instead of blue
+  - Form calls handleAdminLogin(event) instead of handleCustomerLogin
+  - IDs: #admin-username, #admin-password, #admin-login-error
+  - Admin credentials are in data.js: ADMIN_CREDENTIALS
+  - On success: setSession('admin','admin') -> redirect to admin-dashboard.html
+
+ALREADY-LOGGED-IN CHECK (inline script):
+  (function() {
+    const {userId, role} = getSession()
+    if (userId && role==='admin') window.location.href = 'admin-dashboard.html'
+  })()
+  This is an IIFE (Immediately Invoked Function Expression).
+  It runs itself immediately without needing to be called separately.
+
+
+================================================================================
+FILE: pages/admin-dashboard.html
+================================================================================
+
+This page is mostly stat cards + a recent complaints table.
+No forms, no user input.
+
+Stats are calculated from localStorage data:
+  getCustomers().length            -> total customers
+  getComplaints().length           -> total complaints
+  getComplaints().filter(open)     -> open complaints
+  Object.values(getBills()).filter(paid).length -> bills paid
+
+Recent complaints shows last 5, same as customer dashboard.
+
+
+================================================================================
+FILE: pages/admin-complaints.html  (Story 14)
+================================================================================
+
+renderTable():
+  Gets ALL complaints: getComplaints()
+  Three filters applied one after another:
+    1. Status filter (dropdown)
+    2. Type filter (dropdown)
+    3. Text search: lowercased search against consumerId, contact name, complaint ID
+
+SEARCH LOGIC:
+  const search = document.getElementById('f-search').value.trim().toLowerCase()
+  data = data.filter(c =>
+    c.consumerId.toLowerCase().includes(search) ||
+    c.contact.toLowerCase().includes(search) ||
+    c.id.toLowerCase().includes(search)
+  )
+  
+  includes() returns true if the search string appears anywhere in the field.
+  toLowerCase() on both sides makes it case-insensitive.
+
+COUNT BADGE:
+  Shows how many complaints match current filters.
+  Updates after every filter change.
+
+
+================================================================================
+FILE: pages/admin-bills.html  (Story 15)
+================================================================================
+
+DOMAIN SEARCH LOGIC:
+  domain = domain input or dropdown value (e.g. 'gmail')
+  
+  Filter condition:
+    c.email.toLowerCase().includes('@' + domain)
+  
+  This checks if the email contains '@gmail' anywhere.
+  So 'ramesh@gmail.com' would match domain 'gmail'.
+  
+  EDGE CASE: also tries splitting on '@' and checking if the domain part
+  starts with the search term, handles cases like 'gmailx.com' not matching 'gmail'.
+
+DATA MERGE:
+  getCustomers() gives customer info (no bill info).
+  getBills() gives bill info keyed by userId.
+  These are merged using .map():
+    
+    let data = getCustomers().map(c => ({
+      ...c,
+      bill: bills[c.userId] || { billAmount:0, pgCharge:0, paid:false, month:'—' }
+    }))
+  
+  Now each item in 'data' has both customer fields AND a 'bill' field.
+
+SYNCHRONIZED DROPDOWNS:
+  syncDomainInput(): When dropdown changes, copy its value to text input.
+  syncDomainSelect(): When text input changes, clear the dropdown to '' (none selected).
+  This way both controls always reflect the same state.
+
+STAT CARDS ABOVE TABLE:
+  After filtering, count:
+    b-total  = data.length
+    b-paid   = data.filter(d => d.bill.paid).length
+    b-unpaid = data.filter(d => !d.bill.paid).length
+
+
+================================================================================
+COMMON PATTERNS USED ACROSS ALL PAGES
+================================================================================
+
+1. HIDING/SHOWING ELEMENTS:
+   element.classList.add('hidden')      -- hides element (display:none)
+   element.classList.remove('hidden')   -- shows element
+   
+   For alerts specifically:
+   alert.classList.add('alert-hidden')    -- hides
+   alert.classList.remove('alert-hidden') -- shows
+
+2. RENDERING TABLE ROWS DYNAMICALLY:
+   tbody.innerHTML = dataArray.map(item => `
+     <tr>
+       <td>${item.field1}</td>
+       <td>${item.field2}</td>
+     </tr>
+   `).join('')
+   
+   .map() turns each object into an HTML string.
+   .join('') combines all strings into one (no separator between rows).
+   Setting innerHTML replaces all existing table rows.
+
+3. TEMPLATE LITERALS (backtick strings):
+   `Hello ${name}!`
+   The ${...} part evaluates any JavaScript expression.
+   Used throughout for building HTML strings dynamically.
+
+4. FORM VALIDATION PATTERN:
+   let valid = true
+   if (field is bad) { showError(); valid = false; } else { hideError(); }
+   if (!valid) return    <-- stops the function if any validation failed
+   // continue with saving data...
+
+5. SCRIPT LOADING ORDER:
+   data.js must load BEFORE auth.js (auth.js calls functions from data.js).
+   Both must load BEFORE your page-specific script.
+   Always in this order:
+     <script src="[path]/data.js"></script>
+     <script src="[path]/auth.js"></script>
+     <script>
+       // your code
+     </script>
+
+6. PATH DIFFERENCE (root vs. pages folder):
+   Pages in d:\EMS UI\pages\ use:
+     "../css/style.css"     (go up one folder, then into css)
+     "../js/data.js"
+   
+   index.html in d:\EMS UI\ root uses:
+     "css/style.css"
+     "js/data.js"
+
+7. REDIRECT AFTER ACTION:
+   window.location.href = 'some-page.html'
+   This navigates the browser to a new page.
+   Used for: login redirect, logout redirect, success redirect.
+
+
+================================================================================
+  END OF CODE EXPLANATION GUIDE
+================================================================================

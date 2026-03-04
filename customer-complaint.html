@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <title>Register Complaint — EMS</title>
+    <link rel="stylesheet" href="../css/style.css" />
+</head>
+
+<body>
+    <div class="page-wrapper">
+        <nav class="navbar">
+            <div class="nav-brand">
+                <div class="brand-icon">⚡</div> EMS Portal
+            </div>
+            <div class="nav-links">
+                <a href="customer-dashboard.html">Home</a>
+                <a href="customer-payment.html">Payments</a>
+                <a href="customer-complaint.html" class="active">Register Complaint</a>
+                <a href="customer-complaint-status.html">Complaint Status</a>
+            </div>
+            <div class="nav-right">
+                <span class="nav-user">Welcome, <span id="nav-username">User</span></span>
+                <button class="btn btn-secondary btn-sm" onclick="logout()">Logout</button>
+            </div>
+        </nav>
+
+        <div class="dashboard-layout">
+            <aside class="sidebar">
+                <a class="sidebar-item" href="customer-dashboard.html"><span class="icon">🏠</span> Dashboard</a>
+                <a class="sidebar-item" href="customer-payment.html"><span class="icon">💳</span> Pay Bill</a>
+                <a class="sidebar-item active" href="customer-complaint.html"><span class="icon">📋</span> Register
+                    Complaint</a>
+                <a class="sidebar-item" href="customer-complaint-status.html"><span class="icon">🔍</span> Complaint
+                    Status</a>
+                <div class="sidebar-divider"></div>
+                <a class="sidebar-item" href="customer-profile.html"><span class="icon">👤</span> My Profile</a>
+                <a class="sidebar-item" href="#" onclick="logout();return false;" style="color:var(--danger);"><span
+                        class="icon">🚪</span> Logout</a>
+            </aside>
+
+            <main class="main-content">
+                <div class="page-header animate-in">
+                    <div class="page-title">📋 Register Complaint / Service</div>
+                    <div class="page-desc">US0012 — Submit a new complaint or service request</div>
+                </div>
+
+                <!-- Success screen -->
+                <div id="comp-success" class="hidden animate-fade">
+                    <div class="card" style="border-color:rgba(0,229,160,0.35); text-align:center;">
+                        <div style="font-size:3rem; margin-bottom:12px;">✅</div>
+                        <div class="card-title text-success" style="font-size:1.3rem;">Complaint Registered
+                            Successfully!</div>
+                        <div class="card-subtitle">Your complaint has been received. Track it using the ID below.</div>
+                        <div class="receipt-box mt-24" style="text-align:left;" id="comp-receipt"></div>
+                        <div class="flex gap-12 mt-24 flex-center">
+                            <button class="btn btn-primary" onclick="newComplaint()">📋 Register Another</button>
+                            <a href="customer-complaint-status.html" class="btn btn-secondary">🔍 View My Complaints</a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Complaint form -->
+                <div id="comp-form-section">
+                    <div id="comp-error" class="alert alert-danger alert-hidden"></div>
+                    <div class="card animate-in delay-1">
+                        <div class="card-title">Complaint / Service Request Form</div>
+                        <div class="card-subtitle">All fields marked * are required</div>
+
+                        <form id="complaint-form" onsubmit="handleComplaintSubmit(event)" novalidate>
+
+                            <!-- Type + Category -->
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label class="form-label" for="comp-type">Complaint/Service Type <span
+                                            style="color:var(--danger)">*</span></label>
+                                    <select id="comp-type" class="form-control" onchange="updateCategories()" required>
+                                        <option value="">-- Select Type --</option>
+                                    </select>
+                                    <div class="form-error-msg">Please select a complaint type.</div>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="comp-category">Category <span
+                                            style="color:var(--danger)">*</span></label>
+                                    <select id="comp-category" class="form-control" required>
+                                        <option value="">-- Select Category --</option>
+                                    </select>
+                                    <div class="form-error-msg">Please select a category.</div>
+                                </div>
+                            </div>
+
+                            <!-- Contact + Landmark -->
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label class="form-label" for="comp-contact">Contact Person <span
+                                            style="color:var(--danger)">*</span></label>
+                                    <input id="comp-contact" class="form-control" type="text"
+                                        placeholder="Name of contact person" required />
+                                    <div class="form-error-msg">Contact person name is required.</div>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="comp-landmark">LandMark</label>
+                                    <input id="comp-landmark" class="form-control" type="text"
+                                        placeholder="Nearby landmark" />
+                                </div>
+                            </div>
+
+                            <!-- Consumer No + Mobile -->
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label class="form-label" for="comp-consumer-no">Consumer No <span
+                                            style="color:var(--danger)">*</span></label>
+                                    <input id="comp-consumer-no" class="form-control" type="text"
+                                        placeholder="13-digit consumer number" maxlength="13" required />
+                                    <div class="form-hint">13-digit number from your bill</div>
+                                    <div class="form-error-msg">Enter a valid 13-digit consumer number.</div>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="comp-mobile">Mobile Number <span
+                                            style="color:var(--danger)">*</span></label>
+                                    <input id="comp-mobile" class="form-control" type="tel"
+                                        placeholder="10-digit mobile number" maxlength="10" required />
+                                    <div class="form-error-msg">Enter a valid 10-digit mobile number.</div>
+                                </div>
+                            </div>
+
+                            <!-- Problem Description -->
+                            <div class="form-group">
+                                <label class="form-label" for="comp-desc">Problem Description <span
+                                        style="color:var(--danger)">*</span></label>
+                                <textarea id="comp-desc" class="form-control"
+                                    placeholder="Describe the problem in detail..." required></textarea>
+                                <div class="form-error-msg">Please describe the problem.</div>
+                            </div>
+
+                            <!-- Address -->
+                            <div class="form-group">
+                                <label class="form-label" for="comp-address">Address <span
+                                        style="color:var(--danger)">*</span></label>
+                                <textarea id="comp-address" class="form-control" placeholder="Full address"
+                                    required></textarea>
+                                <div class="form-error-msg">Address is required.</div>
+                            </div>
+
+                            <div class="flex gap-12 mt-16">
+                                <button type="submit" class="btn btn-primary btn-lg" style="flex:1;">✅ Submit
+                                    Complaint</button>
+                                <button type="button" class="btn btn-secondary btn-lg" onclick="cancelComplaint()">✕
+                                    Cancel</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <script src="../js/data.js"></script>
+    <script src="../js/auth.js"></script>
+    <script>
+        if (!requireRole('customer')) throw '';
+        initStorage();
+        populateNavUser();
+
+        const { userId } = getSession();
+        const cust = findCustomerByUserId(userId);
+
+        /* Populate complaint types */
+        const typeSel = document.getElementById('comp-type');
+        Object.keys(COMPLAINT_CATEGORIES).forEach(type => {
+            const o = document.createElement('option'); o.value = type; o.textContent = type; typeSel.appendChild(o);
+        });
+
+        /* Auto-fill consumer no */
+        if (cust) document.getElementById('comp-consumer-no').value = cust.consumerId;
+
+        function updateCategories() {
+            const type = document.getElementById('comp-type').value;
+            const catSel = document.getElementById('comp-category');
+            catSel.innerHTML = '<option value="">-- Select Category --</option>';
+            if (type && COMPLAINT_CATEGORIES[type]) {
+                COMPLAINT_CATEGORIES[type].forEach(cat => {
+                    const o = document.createElement('option'); o.value = cat; o.textContent = cat; catSel.appendChild(o);
+                });
+            }
+        }
+
+        function setErr(id, show) {
+            const el = document.getElementById(id);
+            const err = el ? el.nextElementSibling : null;
+            if (!el) return;
+            if (show) { el.classList.add('input-error'); if (err && err.classList.contains('form-error-msg')) err.style.display = 'block'; }
+            else { el.classList.remove('input-error'); if (err && err.classList.contains('form-error-msg')) err.style.display = 'none'; }
+        }
+
+        function handleComplaintSubmit(e) {
+            e.preventDefault();
+            let valid = true;
+
+            const type = document.getElementById('comp-type').value;
+            const category = document.getElementById('comp-category').value;
+            const contact = document.getElementById('comp-contact').value.trim();
+            const landmark = document.getElementById('comp-landmark').value.trim();
+            const consumerNo = document.getElementById('comp-consumer-no').value.trim();
+            const mobile = document.getElementById('comp-mobile').value.trim();
+            const desc = document.getElementById('comp-desc').value.trim();
+            const address = document.getElementById('comp-address').value.trim();
+
+            if (!type) { setErr('comp-type', true); valid = false; } else setErr('comp-type', false);
+            if (!category) { setErr('comp-category', true); valid = false; } else setErr('comp-category', false);
+            if (!contact) { setErr('comp-contact', true); valid = false; } else setErr('comp-contact', false);
+            if (!/^\d{13}$/.test(consumerNo)) { setErr('comp-consumer-no', true); valid = false; } else setErr('comp-consumer-no', false);
+            if (!/^\d{10}$/.test(mobile)) { setErr('comp-mobile', true); valid = false; } else setErr('comp-mobile', false);
+            if (!desc) { setErr('comp-desc', true); valid = false; } else setErr('comp-desc', false);
+            if (!address) { setErr('comp-address', true); valid = false; } else setErr('comp-address', false);
+
+            if (!valid) return;
+
+            const id = generateComplaintId();
+            const complaint = { id, consumerId: consumerNo, userId, type, category, contact, landmark, description: desc, mobile, address, status: 'Open', date: todayStr() };
+            addComplaint(complaint);
+
+            /* Show receipt */
+            document.getElementById('comp-receipt').innerHTML = `
+      <div class="receipt-row"><span class="text-muted">Complaint ID</span><span class="fw-700 text-accent">${id}</span></div>
+      <div class="receipt-row"><span class="text-muted">Type</span><span>${type}</span></div>
+      <div class="receipt-row"><span class="text-muted">Category</span><span>${category}</span></div>
+      <div class="receipt-row"><span class="text-muted">Consumer No</span><span>${consumerNo}</span></div>
+      <div class="receipt-row"><span class="text-muted">Date Registered</span><span>${formatDate(todayStr())}</span></div>
+      <div class="receipt-row"><span class="text-muted">Status</span><span class="badge badge-info">Open</span></div>
+    `;
+            document.getElementById('comp-form-section').classList.add('hidden');
+            document.getElementById('comp-success').classList.remove('hidden');
+        }
+
+        function cancelComplaint() {
+            document.getElementById('complaint-form').reset();
+            document.querySelectorAll('.input-error').forEach(e => e.classList.remove('input-error'));
+            document.querySelectorAll('.form-error-msg').forEach(e => e.style.display = 'none');
+            document.getElementById('comp-category').innerHTML = '<option value="">-- Select Category --</option>';
+        }
+        function newComplaint() {
+            cancelComplaint();
+            document.getElementById('comp-success').classList.add('hidden');
+            document.getElementById('comp-form-section').classList.remove('hidden');
+            if (cust) document.getElementById('comp-consumer-no').value = cust.consumerId;
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <title>Customer Bills — EMS Admin</title>
+    <link rel="stylesheet" href="../css/style.css" />
+</head>
+
+<body>
+    <div class="page-wrapper">
+        <nav class="navbar">
+            <div class="nav-brand">
+                <div class="brand-icon" style="background:linear-gradient(135deg,#7c5cfc,#c471ed);">🔐</div> EMS Admin
+            </div>
+            <div class="nav-links">
+                <a href="admin-dashboard.html">Dashboard</a>
+                <a href="admin-complaints.html">Complaints</a>
+                <a href="admin-bills.html" class="active">Customer Bills</a>
+            </div>
+            <div class="nav-right">
+                <span class="nav-user">Logged in as <span style="color:#7c5cfc">Admin</span></span>
+                <button class="btn btn-secondary btn-sm" onclick="adminLogout()">Logout</button>
+            </div>
+        </nav>
+
+        <div class="dashboard-layout">
+            <aside class="sidebar">
+                <a class="sidebar-item" href="admin-dashboard.html"><span class="icon">🏠</span> Dashboard</a>
+                <a class="sidebar-item" href="admin-complaints.html"><span class="icon">📋</span> View Complaints</a>
+                <a class="sidebar-item active" href="admin-bills.html"><span class="icon">🧾</span> View Bills</a>
+                <div class="sidebar-divider"></div>
+                <a class="sidebar-item" href="#" onclick="adminLogout();return false;"
+                    style="color:var(--danger);"><span class="icon">🚪</span> Logout</a>
+            </aside>
+
+            <main class="main-content">
+                <div class="page-header animate-in">
+                    <div class="page-title">🧾 Customer Bills</div>
+                    <div class="page-desc">Story 15 — Search and filter customer bill details by email domain</div>
+                </div>
+
+                <!-- Search -->
+                <div class="card animate-in delay-1 mb-16">
+                    <div class="card-title mb-12">Search by Email Domain</div>
+                    <div class="flex gap-12" style="align-items:flex-end; flex-wrap:wrap;">
+                        <div class="form-group" style="margin:0; flex:1; min-width:200px;">
+                            <label class="form-label">Email Domain</label>
+                            <div class="flex gap-8">
+                                <select id="domain-select" class="form-control" style="width:180px; flex-shrink:0;"
+                                    onchange="syncDomainInput()">
+                                    <option value="">-- Select Domain --</option>
+                                    <option value="gmail">gmail</option>
+                                    <option value="yahoo">yahoo</option>
+                                    <option value="hotmail">hotmail</option>
+                                    <option value="outlook">outlook</option>
+                                </select>
+                                <input id="domain-input" class="form-control" type="text"
+                                    placeholder="or type domain (e.g. gmail)" oninput="syncDomainSelect()" />
+                            </div>
+                            <div class="form-hint">Enter email domain without @ (e.g. <strong>gmail</strong>,
+                                <strong>yahoo</strong>, <strong>hotmail</strong>)</div>
+                        </div>
+                        <div class="form-group" style="margin:0; flex:1; min-width:160px;">
+                            <label class="form-label">Payment Status</label>
+                            <select id="f-payment" class="form-control" onchange="renderBills()">
+                                <option value="">All</option>
+                                <option value="paid">Paid</option>
+                                <option value="unpaid">Unpaid</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="margin:0; flex:1; min-width:160px;">
+                            <label class="form-label">Name / Consumer ID</label>
+                            <input id="f-name" class="form-control" type="text" placeholder="Search name or ID"
+                                oninput="renderBills()" />
+                        </div>
+                        <button class="btn btn-primary" onclick="renderBills()">🔍 Search</button>
+                        <button class="btn btn-secondary" onclick="clearBillFilters()">✕ Clear</button>
+                    </div>
+                </div>
+
+                <!-- Summary stat row -->
+                <div class="stats-grid" style="grid-template-columns:repeat(3,1fr); margin-bottom:16px;">
+                    <div class="stat-card">
+                        <div class="stat-icon stat-icon-blue">👥</div>
+                        <div>
+                            <div class="stat-value" id="b-total">0</div>
+                            <div class="stat-label">Customers Shown</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon stat-icon-green">✅</div>
+                        <div>
+                            <div class="stat-value" id="b-paid">0</div>
+                            <div class="stat-label">Bills Paid</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon stat-icon-red">❌</div>
+                        <div>
+                            <div class="stat-value" id="b-unpaid">0</div>
+                            <div class="stat-label">Bills Unpaid</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Table -->
+                <div class="card animate-in delay-2">
+                    <div class="flex-between mb-16">
+                        <div class="card-title" style="margin:0;">Customer Bill Details</div>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Consumer ID</th>
+                                    <th>Customer Name</th>
+                                    <th>Email</th>
+                                    <th>Bill Number</th>
+                                    <th>Bill Month</th>
+                                    <th>Bill Amount</th>
+                                    <th>PG Charge</th>
+                                    <th>Total</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="bills-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+    <script src="../js/data.js"></script>
+    <script src="../js/auth.js"></script>
+    <script>
+        if (!requireRole('admin')) throw '';
+        initStorage();
+
+        function syncDomainInput() {
+            const v = document.getElementById('domain-select').value;
+            if (v) document.getElementById('domain-input').value = v;
+            renderBills();
+        }
+        function syncDomainSelect() {
+            document.getElementById('domain-select').value = '';
+            renderBills();
+        }
+
+        function renderBills() {
+            const domain = (document.getElementById('domain-input').value.trim() || document.getElementById('domain-select').value).toLowerCase();
+            const payment = document.getElementById('f-payment').value;
+            const search = document.getElementById('f-name').value.trim().toLowerCase();
+            const bills = getBills();
+
+            let data = getCustomers().map(c => ({
+                ...c,
+                bill: bills[c.userId] || { billAmount: 0, pgCharge: 0, paid: false, month: '—' }
+            }));
+
+            if (domain) data = data.filter(c => c.email.toLowerCase().includes('@' + domain) || c.email.toLowerCase().split('@')[1]?.startsWith(domain));
+            if (payment === 'paid') data = data.filter(c => c.bill.paid);
+            if (payment === 'unpaid') data = data.filter(c => !c.bill.paid);
+            if (search) data = data.filter(c =>
+                c.name.toLowerCase().includes(search) ||
+                c.consumerId.includes(search) ||
+                c.email.toLowerCase().includes(search)
+            );
+
+            document.getElementById('b-total').textContent = data.length;
+            document.getElementById('b-paid').textContent = data.filter(d => d.bill.paid).length;
+            document.getElementById('b-unpaid').textContent = data.filter(d => !d.bill.paid).length;
+
+            const tbody = document.getElementById('bills-tbody');
+            if (data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted" style="padding:28px;">No records found. Try a different email domain.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = data.map(c => `
+      <tr>
+        <td style="color:var(--accent);font-weight:600;">${c.consumerId}</td>
+        <td>${c.title} ${c.name}</td>
+        <td>${c.email}</td>
+        <td>${c.billNumber}</td>
+        <td>${c.bill.month || '—'}</td>
+        <td>${formatINR(c.bill.billAmount)}</td>
+        <td>${formatINR(c.bill.pgCharge)}</td>
+        <td class="fw-600">${formatINR(c.bill.billAmount + c.bill.pgCharge)}</td>
+        <td><span class="badge ${c.bill.paid ? 'badge-success' : 'badge-danger'}">${c.bill.paid ? 'Paid' : 'Unpaid'}</span></td>
+      </tr>`).join('');
+        }
+
+        function clearBillFilters() {
+            document.getElementById('domain-input').value = '';
+            document.getElementById('domain-select').value = '';
+            document.getElementById('f-payment').value = '';
+            document.getElementById('f-name').value = '';
+            renderBills();
+        }
+
+        renderBills(); // show all on load
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <title>Complaint Status — EMS</title>
+    <link rel="stylesheet" href="../css/style.css" />
+</head>
+
+<body>
+    <div class="page-wrapper">
+        <nav class="navbar">
+            <div class="nav-brand">
+                <div class="brand-icon">⚡</div> EMS Portal
+            </div>
+            <div class="nav-links">
+                <a href="customer-dashboard.html">Home</a>
+                <a href="customer-payment.html">Payments</a>
+                <a href="customer-complaint.html">Register Complaint</a>
+                <a href="customer-complaint-status.html" class="active">Complaint Status</a>
+            </div>
+            <div class="nav-right">
+                <span class="nav-user">Welcome, <span id="nav-username">User</span></span>
+                <button class="btn btn-secondary btn-sm" onclick="logout()">Logout</button>
+            </div>
+        </nav>
+
+        <div class="dashboard-layout">
+            <aside class="sidebar">
+                <a class="sidebar-item" href="customer-dashboard.html"><span class="icon">🏠</span> Dashboard</a>
+                <a class="sidebar-item" href="customer-payment.html"><span class="icon">💳</span> Pay Bill</a>
+                <a class="sidebar-item" href="customer-complaint.html"><span class="icon">📋</span> Register
+                    Complaint</a>
+                <a class="sidebar-item active" href="customer-complaint-status.html"><span class="icon">🔍</span>
+                    Complaint Status</a>
+                <div class="sidebar-divider"></div>
+                <a class="sidebar-item" href="customer-profile.html"><span class="icon">👤</span> My Profile</a>
+                <a class="sidebar-item" href="#" onclick="logout();return false;" style="color:var(--danger);"><span
+                        class="icon">🚪</span> Logout</a>
+            </aside>
+
+            <main class="main-content">
+                <div class="page-header animate-in">
+                    <div class="page-title">🔍 My Complaint Status</div>
+                    <div class="page-desc">Track all your registered complaints</div>
+                </div>
+
+                <!-- Filter -->
+                <div class="card card-sm animate-in delay-1 mb-16">
+                    <div class="flex gap-12" style="flex-wrap:wrap; align-items:flex-end;">
+                        <div class="form-group" style="margin:0; flex:1; min-width:180px;">
+                            <label class="form-label">Filter by Status</label>
+                            <select id="filter-status" class="form-control" onchange="renderTable()">
+                                <option value="">All</option>
+                                <option value="Open">Open</option>
+                                <option value="In Progress">In Progress</option>
+                                <option value="Resolved">Resolved</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="margin:0; flex:1; min-width:180px;">
+                            <label class="form-label">Filter by Type</label>
+                            <select id="filter-type" class="form-control" onchange="renderTable()">
+                                <option value="">All Types</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-secondary btn-sm" onclick="clearFilters()">✕ Clear</button>
+                    </div>
+                </div>
+
+                <!-- Table -->
+                <div class="card animate-in delay-2">
+                    <div class="flex-between mb-16">
+                        <div class="card-title" style="margin:0;">My Complaints <span id="count-badge"
+                                class="badge badge-info" style="margin-left:8px;">0</span></div>
+                        <a href="customer-complaint.html" class="btn btn-primary btn-sm">+ New Complaint</a>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Complaint ID</th>
+                                    <th>Type</th>
+                                    <th>Category</th>
+                                    <th>Date</th>
+                                    <th>Mobile</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="complaints-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="../js/data.js"></script>
+    <script src="../js/auth.js"></script>
+    <script>
+        if (!requireRole('customer')) throw '';
+        initStorage();
+        populateNavUser();
+
+        const { userId } = getSession();
+
+        /* Populate type filter */
+        const typeFilter = document.getElementById('filter-type');
+        Object.keys(COMPLAINT_CATEGORIES).forEach(t => {
+            const o = document.createElement('option'); o.value = t; o.textContent = t; typeFilter.appendChild(o);
+        });
+
+        function renderTable() {
+            const statusF = document.getElementById('filter-status').value;
+            const typeF = document.getElementById('filter-type').value;
+            let data = getComplaintsByUser(userId);
+
+            if (statusF) data = data.filter(c => c.status === statusF);
+            if (typeF) data = data.filter(c => c.type === typeF);
+
+            document.getElementById('count-badge').textContent = data.length;
+            const tbody = document.getElementById('complaints-tbody');
+            if (data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted" style="padding:32px;">No complaints found.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = data.slice().reverse().map(c => `
+      <tr>
+        <td style="color:var(--accent);font-weight:600;">${c.id}</td>
+        <td>${c.type}</td>
+        <td>${c.category}</td>
+        <td>${formatDate(c.date)}</td>
+        <td>${c.mobile}</td>
+        <td><span class="badge ${c.status === 'Resolved' ? 'badge-success' : c.status === 'In Progress' ? 'badge-warning' : 'badge-info'}">${c.status}</span></td>
+      </tr>`).join('');
+        }
+
+        function clearFilters() {
+            document.getElementById('filter-status').value = '';
+            document.getElementById('filter-type').value = '';
+            renderTable();
+        }
+
+        renderTable();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <title>Pay Bill — EMS</title>
+    <link rel="stylesheet" href="../css/style.css" />
+</head>
+
+<body>
+    <div class="page-wrapper">
+
+        <nav class="navbar">
+            <div class="nav-brand">
+                <div class="brand-icon">⚡</div> EMS Portal
+            </div>
+            <div class="nav-links">
+                <a href="customer-dashboard.html">Home</a>
+                <a href="customer-payment.html" class="active">Payments</a>
+                <a href="customer-complaint.html">Register Complaint</a>
+                <a href="customer-complaint-status.html">Complaint Status</a>
+            </div>
+            <div class="nav-right">
+                <span class="nav-user">Welcome, <span id="nav-username">User</span></span>
+                <button class="btn btn-secondary btn-sm" onclick="logout()">Logout</button>
+            </div>
+        </nav>
+
+        <div class="dashboard-layout">
+            <aside class="sidebar">
+                <a class="sidebar-item" href="customer-dashboard.html"><span class="icon">🏠</span> Dashboard</a>
+                <a class="sidebar-item active" href="customer-payment.html"><span class="icon">💳</span> Pay Bill</a>
+                <a class="sidebar-item" href="customer-complaint.html"><span class="icon">📋</span> Register
+                    Complaint</a>
+                <a class="sidebar-item" href="customer-complaint-status.html"><span class="icon">🔍</span> Complaint
+                    Status</a>
+                <div class="sidebar-divider"></div>
+                <a class="sidebar-item" href="customer-profile.html"><span class="icon">👤</span> My Profile</a>
+                <a class="sidebar-item" href="#" onclick="logout();return false;" style="color:var(--danger);"><span
+                        class="icon">🚪</span> Logout</a>
+            </aside>
+
+            <main class="main-content">
+                <div class="page-header animate-in">
+                    <div class="page-title">💳 Pay Electricity Bill</div>
+                    <div class="page-desc">US0011 — Secure online bill payment</div>
+                </div>
+
+                <!-- Step indicator -->
+                <div class="step-indicator animate-in delay-1" id="step-indicator">
+                    <div class="step active" id="step1-ind">
+                        <div class="step-num">1</div> <span>Bill Summary</span>
+                    </div>
+                    <div class="step-line"></div>
+                    <div class="step" id="step2-ind">
+                        <div class="step-num">2</div> <span>Card Details</span>
+                    </div>
+                    <div class="step-line"></div>
+                    <div class="step" id="step3-ind">
+                        <div class="step-num">3</div> <span>Confirmation</span>
+                    </div>
+                </div>
+
+                <!-- STEP 1: Bill Summary -->
+                <div id="step1" class="animate-in delay-2">
+                    <div id="already-paid-alert" class="alert alert-info alert-hidden">
+                        ✅ Your bill for this month is already paid. No payment due.
+                    </div>
+                    <div class="card mb-16">
+                        <div class="card-title mb-16">Bill Details</div>
+                        <div class="receipt-box">
+                            <div class="receipt-row"><span class="text-muted">Bill Month</span><span id="bill-month"
+                                    class="fw-600"></span></div>
+                            <div class="receipt-row"><span class="text-muted">Consumer ID</span><span
+                                    id="bill-consumer-id"></span></div>
+                            <div class="receipt-row"><span class="text-muted">Bill Amount</span><span id="bill-amount"
+                                    class="fw-600"></span></div>
+                            <div class="receipt-row"><span class="text-muted">PG Charge</span><span id="bill-pg"></span>
+                            </div>
+                            <div class="receipt-row"><span class="text-muted fw-700">Total Payable</span><span
+                                    id="bill-total" class="text-accent" style="font-size:1.1rem;"></span></div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title mb-16">Mode of Payment</div>
+                        <div class="form-group">
+                            <label class="form-label">Select Mode</label>
+                            <div class="flex gap-16">
+                                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                                    <input type="radio" name="pay-mode" value="Credit" checked
+                                        style="accent-color:var(--accent);width:16px;height:16px;" /> <span>Credit
+                                        Card</span>
+                                </label>
+                                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                                    <input type="radio" name="pay-mode" value="Debit"
+                                        style="accent-color:var(--accent);width:16px;height:16px;" /> <span>Debit
+                                        Card</span>
+                                </label>
+                            </div>
+                        </div>
+                        <div class="flex gap-12 mt-8">
+                            <button id="btn-pay-now" class="btn btn-primary btn-lg" onclick="goToStep2()">💳 Pay
+                                Now</button>
+                            <a href="customer-dashboard.html" class="btn btn-secondary btn-lg">← Back to Home</a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 2: Card Details -->
+                <div id="step2" class="hidden animate-fade">
+                    <div id="card-error" class="alert alert-danger alert-hidden"></div>
+                    <div class="card">
+                        <div class="card-title">Enter Card Details</div>
+                        <div class="card-subtitle" id="card-mode-label">Credit Card</div>
+                        <form id="card-form" onsubmit="handlePayment(event)" novalidate>
+                            <div class="form-group">
+                                <label class="form-label">Card Number <span style="color:var(--danger)">*</span></label>
+                                <input id="card-no" class="form-control" type="number"
+                                    placeholder="16-digit card number" required />
+                                <div class="form-error-msg">Card number must be at least 16 digits.</div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Card Holder Name <span
+                                        style="color:var(--danger)">*</span></label>
+                                <input id="card-name" class="form-control" type="text"
+                                    placeholder="Name as on card (min 10 chars)" minlength="10" required />
+                                <div class="form-error-msg">Name must be at least 10 characters.</div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label class="form-label">Expiry Date <span
+                                            style="color:var(--danger)">*</span></label>
+                                    <input id="card-expiry" class="form-control" type="text" placeholder="MM/YY"
+                                        maxlength="5" required />
+                                    <div class="form-error-msg">Enter valid expiry in MM/YY format.</div>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">CVV <span style="color:var(--danger)">*</span></label>
+                                    <input id="card-cvv" class="form-control" type="number" placeholder="3-digit CVV"
+                                        required />
+                                    <div class="form-error-msg">CVV must be 3 digits.</div>
+                                </div>
+                            </div>
+                            <div class="flex gap-12 mt-16">
+                                <button type="submit" class="btn btn-primary btn-lg" style="flex:1;">✅ Make
+                                    Payment</button>
+                                <button type="button" class="btn btn-secondary btn-lg" onclick="goToStep1()">←
+                                    Back</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- STEP 3: Confirmation -->
+                <div id="step3" class="hidden animate-fade">
+                    <div class="card" style="border-color:rgba(0,229,160,0.35); text-align:center;">
+                        <div style="font-size:3rem; margin-bottom:12px;">🎉</div>
+                        <div class="card-title text-success" style="font-size:1.4rem;">Payment Successful!</div>
+                        <div class="card-subtitle">Your electricity bill has been paid successfully.</div>
+
+                        <div class="receipt-box mt-24" id="receipt-box" style="text-align:left;"></div>
+
+                        <div class="flex gap-12 mt-24 flex-center">
+                            <button class="btn btn-success btn-lg" onclick="downloadReceipt()">⬇ Download
+                                Receipt</button>
+                            <a href="customer-dashboard.html" class="btn btn-secondary btn-lg">🏠 Back to Home</a>
+                        </div>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <script src="../js/data.js"></script>
+    <script src="../js/auth.js"></script>
+    <script>
+        if (!requireRole('customer')) throw '';
+        initStorage();
+        populateNavUser();
+
+        const { userId } = getSession();
+        const cust = findCustomerByUserId(userId);
+        const bill = getBillForUser(userId);
+        let selectedMode = 'Credit';
+        let txnData = {};
+
+        /* Populate bill summary */
+        document.getElementById('bill-month').textContent = bill.month || '—';
+        document.getElementById('bill-consumer-id').textContent = cust ? cust.consumerId : '—';
+        document.getElementById('bill-amount').textContent = formatINR(bill.billAmount);
+        document.getElementById('bill-pg').textContent = formatINR(bill.pgCharge);
+        document.getElementById('bill-total').textContent = formatINR(bill.billAmount + bill.pgCharge);
+
+        if (bill.paid) {
+            document.getElementById('already-paid-alert').classList.remove('alert-hidden');
+            document.getElementById('btn-pay-now').disabled = true;
+            document.getElementById('btn-pay-now').textContent = '✅ Already Paid';
+            document.getElementById('btn-pay-now').style.opacity = '0.5';
+        }
+
+        /* Step navigation */
+        function goToStep2() {
+            if (bill.paid) return;
+            selectedMode = document.querySelector('input[name="pay-mode"]:checked').value;
+            document.getElementById('step1').classList.add('hidden');
+            document.getElementById('step2').classList.remove('hidden');
+            document.getElementById('card-mode-label').textContent = selectedMode + ' Card';
+            document.getElementById('step1-ind').classList.remove('active'); document.getElementById('step1-ind').classList.add('done');
+            document.getElementById('step2-ind').classList.add('active');
+        }
+        function goToStep1() {
+            document.getElementById('step2').classList.add('hidden');
+            document.getElementById('step1').classList.remove('hidden');
+            document.getElementById('step2-ind').classList.remove('active');
+            document.getElementById('step1-ind').classList.remove('done'); document.getElementById('step1-ind').classList.add('active');
+        }
+
+        /* Card expiry auto-format */
+        document.getElementById('card-expiry').addEventListener('input', function () {
+            let v = this.value.replace(/\D/g, '');
+            if (v.length >= 2) v = v.slice(0, 2) + '/' + v.slice(2, 4);
+            this.value = v;
+        });
+
+        /* Validation helper */
+        function validateCard() {
+            let ok = true;
+            const cardNo = document.getElementById('card-no').value.trim();
+            const name = document.getElementById('card-name').value.trim();
+            const expiry = document.getElementById('card-expiry').value.trim();
+            const cvv = document.getElementById('card-cvv').value.trim();
+
+            const setErr = (id, show) => {
+                const el = document.getElementById(id);
+                const err = el.nextElementSibling;
+                if (show) { el.classList.add('input-error'); if (err) err.style.display = 'block'; }
+                else { el.classList.remove('input-error'); if (err) err.style.display = 'none'; }
+            };
+
+            if (cardNo.length < 16) { setErr('card-no', true); ok = false; } else setErr('card-no', false);
+            if (name.length < 10) { setErr('card-name', true); ok = false; } else setErr('card-name', false);
+            if (!/^\d{2}\/\d{2}$/.test(expiry)) { setErr('card-expiry', true); ok = false; } else setErr('card-expiry', false);
+            if (cvv.length !== 3) { setErr('card-cvv', true); ok = false; } else setErr('card-cvv', false);
+            return ok;
+        }
+
+        /* Payment submit */
+        function handlePayment(e) {
+            e.preventDefault();
+            if (!validateCard()) return;
+
+            const txnId = generateTransactionId();
+            const total = bill.billAmount + bill.pgCharge;
+            txnData = {
+                txnId, userId, consumerId: cust?.consumerId || '—',
+                customerName: cust?.name || '—',
+                billMonth: bill.month, billAmount: bill.billAmount,
+                pgCharge: bill.pgCharge, total,
+                mode: selectedMode + ' Card',
+                date: todayDisplay(),
+                cardLast4: document.getElementById('card-no').value.slice(-4)
+            };
+
+            markBillPaid(userId);
+            addPayment({ ...txnData, paid: true });
+
+            /* Render receipt */
+            document.getElementById('receipt-box').innerHTML = `
+      <div class="receipt-row"><span class="text-muted">Transaction ID</span><span class="fw-700 text-accent">${txnData.txnId}</span></div>
+      <div class="receipt-row"><span class="text-muted">Consumer ID</span><span>${txnData.consumerId}</span></div>
+      <div class="receipt-row"><span class="text-muted">Customer Name</span><span>${txnData.customerName}</span></div>
+      <div class="receipt-row"><span class="text-muted">Bill Month</span><span>${txnData.billMonth}</span></div>
+      <div class="receipt-row"><span class="text-muted">Bill Amount</span><span>${formatINR(txnData.billAmount)}</span></div>
+      <div class="receipt-row"><span class="text-muted">PG Charge</span><span>${formatINR(txnData.pgCharge)}</span></div>
+      <div class="receipt-row"><span class="text-muted">Payment Mode</span><span>${txnData.mode} (****${txnData.cardLast4})</span></div>
+      <div class="receipt-row"><span class="text-muted">Date</span><span>${txnData.date}</span></div>
+      <div class="receipt-row" style="border-top:1px solid rgba(0,229,160,0.2);padding-top:10px;"><span class="fw-700">Total Paid</span><span class="fw-700 text-success" style="font-size:1.15rem;">${formatINR(txnData.total)}</span></div>
+    `;
+
+            document.getElementById('step2').classList.add('hidden');
+            document.getElementById('step3').classList.remove('hidden');
+            document.getElementById('step2-ind').classList.remove('active'); document.getElementById('step2-ind').classList.add('done');
+            document.getElementById('step3-ind').classList.add('active', 'done');
+        }
+
+        /* Download receipt */
+        function downloadReceipt() {
+            const text = `EMS — Payment Receipt
+=============================================
+Transaction ID : ${txnData.txnId}
+Consumer ID    : ${txnData.consumerId}
+Customer Name  : ${txnData.customerName}
+Bill Month     : ${txnData.billMonth}
+Bill Amount    : ${formatINR(txnData.billAmount)}
+PG Charge      : ${formatINR(txnData.pgCharge)}
+Total Paid     : ${formatINR(txnData.total)}
+Payment Mode   : ${txnData.mode} (****${txnData.cardLast4})
+Payment Date   : ${txnData.date}
+Status         : PAID
+=============================================
+Thank you for your payment!`;
+            const blob = new Blob([text], { type: 'text/plain' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `EMS_Receipt_${txnData.txnId}.txt`;
+            a.click();
+            URL.revokeObjectURL(a.href);
+        }
+    </script>
+</body>
+
+</html>
